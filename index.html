@@ -1,36 +1,29 @@
 <!doctype html>
 <!--
-  ============================================================
-  NOTRE PREMIERE ANNEE, LA CONSTELLATION
-  ============================================================
-  Base : le fichier ameliore renvoye par Manek (animation du
-  debut, messages exacts, yeux, ciel, 13 etoiles-points blancs,
-  coeur, noms, titre "notre premiere annee", decembre 2026
-  pale, voyage vers un mois et retour).
-  Contenu : exactement celui de la V1 calendrier-de-souvenirs,
-  memes photos, meme ordre, memes collages superposes (memes
-  variantes et espacements, septembre compris), memes
-  commentaires mot pour mot, memes musiques. Decembre 2026 :
-  musique Last Christmas, page en attente sans photos.
-  Regles V2 : legende sous chaque collage ou photo seule,
-  aucune phrase sous le nom du mois, lune-vinyle juste sous
-  le nom, play/pause, progression deplacable, pas d'autoplay,
-  arret propre au retour, repli blob audio/mpeg pour les
-  navigateurs desktop, plein ecran au tap avec navigation.
-  Pour ajouter decembre 2026 plus tard : remplir items du
-  dernier mois dans MONTHS (photos dans assets/).
-  ============================================================
+  ================================================================
+  CONSTELLATION · v5
+  Structure, design et comportements de la v5, avec le contenu réel :
+  messages dans #chat, mois et collages dans MONTHS, étoile « futur »
+  dans FUTURE, photos et musiques dans assets/.
+  L'illustration et les animations sont calculées localement.
 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<!-- Toujours revalider la page : sans ça, un navigateur qui a gardé
+     une ancienne copie en cache (surtout sur ordinateur, où le site
+     a été ouvert à chaque étape) continue d'afficher l'ancienne
+     police et l'ancien chargement alors que le fichier est à jour.
+     Les photos et musiques, elles, restent en cache normal. -->
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
+<link rel="preload" href="assets/always-forever.woff2" as="font" type="font/woff2" crossorigin>
 <title>Notre première année, la constellation</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+
 <style>
   :root{
     --ink:#fdf6ec;
@@ -38,7 +31,7 @@
     --gold:#f3c98a;
     --rose:#f6dfe0;
     --violet:#3d2c66;
-    --hand:"Caveat","Segoe Print","Bradley Hand","Noteworthy",cursive;
+    --hand:"Always Forever","Cormorant",Georgia,serif;
     --sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --safe-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
@@ -55,40 +48,28 @@
   button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
   button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
 
-  /* ---------- ciel ---------- */
-  #sky-wrap{position:fixed;inset:0;opacity:0;transition:opacity 1.6s ease;pointer-events:none}
+  /* Ciel fixe, objets célestes et plan des étoiles mobiles. */
+  #sky-wrap,#lids,#intro,#stage{position:fixed;inset:0;overflow:hidden}
+  #sky-wrap{opacity:0;pointer-events:none;transition:opacity .55s}
   #sky-wrap.on{opacity:1}
-  #sky{position:absolute;inset:0;width:100%;height:100%;display:block}
-  /* Mise au point des yeux qui s'ouvrent : pas de filtre animé plein écran
-     (saccadé sur téléphone), mais un fondu enchaîné tout en opacité.
-     #sky-soft est une copie basse résolution du ciel, donc naturellement
-     floue et lumineuse comme des étoiles vues à travers des yeux encore
-     embués ; elle s'efface très lentement pendant que le ciel net, déjà
-     là dessous, émerge. #veil lève en parallèle l'obscurité initiale,
-     comme des yeux qui s'habituent à la nuit : la luminosité monte
-     sans aucun à-coup. */
-  /* MISE AU POINT : deux copies floues du ciel s'effacent l'une après l'autre (durées à ajuster ici) */
-  #sky-mid,#sky-soft{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(1.07);will-change:opacity,transform}
-  #veil{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity}
-  #sky-wrap.soft-on #sky-mid,#sky-wrap.soft-on #sky-soft{opacity:1}
-  #sky-wrap.soft-on #veil{opacity:.66}
-  #sky-wrap.focusing #sky-soft{opacity:0;transform:none;transition:opacity 2.6s cubic-bezier(.45,0,.4,1) .2s,transform 4.6s cubic-bezier(.2,.6,.2,1)}
-  #sky-wrap.focusing #sky-mid{opacity:0;transform:none;transition:opacity 2.8s cubic-bezier(.45,0,.3,1) .9s,transform 4.6s cubic-bezier(.2,.6,.2,1)}
-  #sky-wrap.focusing #veil{opacity:0;transition:opacity 4.4s cubic-bezier(.35,.4,.3,1)}
-  #sky-wrap.instant #sky-mid,#sky-wrap.instant #sky-soft,#sky-wrap.instant #veil{opacity:0 !important;transition:none !important}
-  #bloom{position:absolute;inset:0;pointer-events:none;opacity:0;
-    background:radial-gradient(ellipse 70% 55% at 50% 46%, rgba(255,244,214,.7), rgba(255,244,214,.2) 45%, transparent 72%)}
-  #bloom.flash{animation:bloom 4.6s ease-in-out forwards}
-  @keyframes bloom{0%{opacity:0}32%{opacity:.38}100%{opacity:0}}
-  #vignette{position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(ellipse 95% 85% at 50% 45%, transparent 62%, rgba(0,0,5,.42) 100%)}
-
-  /* ---------- paupières : bord doux par dégradé, sans filtre ; mouvement dans openLids() ---------- */
-  #lids{position:fixed;inset:0;z-index:30;pointer-events:none;visibility:hidden;overflow:hidden}
+  #sky-wrap>canvas,#firmament>canvas,#vignette{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #firmament{position:absolute;inset:0;transform:translate3d(0,0,0);isolation:isolate}
+  #firmament #stage{position:absolute}
+  #map,#links,#stage{mix-blend-mode:screen}
+  #vignette{z-index:14;pointer-events:none}
+  /* Le fond et le plan du voyage débordent de 12 px : la parallaxe
+     déplace le firmament de 5 px au plus, sans laisser de bande
+     découverte au bord, voile du voyage compris. */
+  #sky-wrap #space,#sky-wrap #sky{width:calc(100% + 24px);height:calc(100% + 24px);inset:-12px}
+  #sky-mid,#sky-soft,#veil{opacity:0}
+  #vignette{background:radial-gradient(ellipse at 50% 48%,transparent 46%,#00021430 84%,#01020980 105%)}
+  #lids{z-index:30;pointer-events:none;visibility:hidden}
   #lids.on{visibility:visible}
-  #lid-top,#lid-bottom{position:absolute;left:-15%;width:130%;height:90%;will-change:transform}
-  #lid-top{top:-4%;background:radial-gradient(62% 40% at 50% 101%,transparent 38%,rgba(0,0,0,.65) 72%,#000 100%)}
-  #lid-bottom{bottom:-4%;background:radial-gradient(62% 40% at 50% -1%,transparent 38%,rgba(0,0,0,.65) 72%,#000 100%)}
+  #lid-top,#lid-bottom{position:absolute;left:-12%;width:124%;height:100%;
+    background:radial-gradient(ellipse 96% 90% at 50% 104%,transparent 44%,#00000b19 49%,#01020ad9 56%,#000 61%)}
+  #lid-top{top:0}
+  #lid-bottom{bottom:0;background:radial-gradient(ellipse 96% 90% at 50% -4%,transparent 44%,#00000b19 49%,#01020ad9 56%,#000 61%)}
+  #lids.on>div{will-change:transform}
 
   /* ---------- introduction : les messages ---------- */
   #intro{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;cursor:pointer;
@@ -104,11 +85,12 @@
   .msg.show{opacity:1;transform:none}
   .msg.her{align-self:flex-start;background:var(--violet);color:#f4efff;border-bottom-left-radius:6px}
   .msg.him{align-self:flex-end;background:var(--rose);color:#33202a;border-bottom-right-radius:6px;transform-origin:bottom right}
-  .typing{display:none;align-items:center;gap:5px;padding:14px 16px;border-radius:22px;width:fit-content}
-  .typing.show{display:flex}
+  .typing{display:none;align-items:center;gap:5px;padding:15px 17px;border-radius:22px;width:fit-content}
+  .typing.show{display:flex;animation:typing-in .38s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes typing-in{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
   .typing.her{align-self:flex-start;background:var(--violet);border-bottom-left-radius:6px}
   .typing.him{align-self:flex-end;background:var(--rose);border-bottom-right-radius:6px}
-  .typing i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.75);animation:tp 1.1s infinite}
+  .typing i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.75);animation:tp 1.1s infinite}
   .typing.him i{background:rgba(51,32,42,.55)}
   .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
   @keyframes tp{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
@@ -117,68 +99,79 @@
     opacity:0;transition:opacity 1s ease;pointer-events:none}
   #skip-hint.show{opacity:1}
 
-  /* ---------- constellation ---------- */
-  #stage{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;
-    opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s ease,visibility 0s .8s}
-  #stage.on{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .8s ease}
-  #stage-title{pointer-events:none;margin-top:calc(14px + env(safe-area-inset-top,0px));font-family:var(--hand);
-    font-size:clamp(32px,7vw,44px);font-weight:600;color:var(--ink);
-    text-shadow:0 0 22px rgba(243,201,138,.45),0 2px 10px rgba(0,0,0,.8);
-    opacity:0;transform:translateY(-8px);transition:opacity 1.4s ease,transform 1.4s ease}
-  #stage-title.show{opacity:1;transform:none}
-  #heart-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0;
-    transition:transform 1.5s cubic-bezier(.55,.06,.35,1),opacity 1.2s ease;will-change:transform}
-  #heart{width:min(100vw,calc(100vh - 140px),700px);
-    width:min(100vw,calc(100dvh - 140px),700px);height:auto;overflow:visible}
-  @media (min-width:760px){
-    #heart{width:min(92vw,calc((100vh - 160px) * 1.064),780px);
-      width:min(92vw,calc((100dvh - 160px) * 1.064),780px)}
-  }
-  .thread{fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .thread-glow{stroke:rgba(255,214,150,.42);stroke-width:8;filter:blur(5px)}
-  .thread-core{stroke:rgba(255,236,198,.95);stroke-width:2.4;
-    filter:drop-shadow(0 0 7px rgba(255,205,130,.9))}
-  /* jamais de carré de focus autour d'une étoile, au clic, au tap ou au
-     clavier : le repère clavier est un halo doré doux (voir .focus-halo) */
-  .star{cursor:pointer;outline:none}
-  .star:focus,.star:focus-visible{outline:none}
+  /* Les trois plans du cœur partagent le même repère carré. */
+  #stage{z-index:10;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
+  #stage.on{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .45s}
+  #stage[inert],#month[inert]{pointer-events:none}
+  #stage-title{position:absolute;top:max(env(safe-area-inset-top),var(--title-top));left:50%;
+    transform:translate(-50%,0);opacity:0;width:var(--title-width);pointer-events:none;
+    transition:opacity 1.1s,transform 1.3s}
+  #title-dust{display:block;width:100%;height:auto}
+  #stage-title.show{opacity:1;transform:translate(-50%,0)}
+  #sky-wrap #links{opacity:0;transition:opacity 1.3s}
+  #sky-wrap.linked #links{opacity:1}
+  #sky-wrap.travelling #links{opacity:0;transition:opacity .22s}
+  #veil{z-index:11}#sky-mid{z-index:12}#sky-soft{z-index:13}
+  #stage.departing{transition:opacity .27s,visibility 0s .27s}
+  #stage.departing .thread-glow{filter:none;stroke-opacity:.06}
+  #stage #heart-wrap{will-change:transform,opacity}
+  #stage .star.pressed .glow{transform:scale(1.58);opacity:1;transition:none}
+  #stage .star.pressed .spike{transform:scale(1.7);opacity:1;transition:none}
+  #heart-wrap{position:absolute;width:var(--side);height:var(--side);left:calc(50% - var(--side)/2);top:var(--origin)}
+  #heart,#dust{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+  #dust{pointer-events:none;opacity:0;transition:opacity 1.45s ease}
+  #dust.show{opacity:1}
+  .thread{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .thread-glow{stroke:#ffcf98;stroke-width:10;stroke-opacity:.12;filter:blur(3.2px)}
+  .thread-core{stroke:url(#thread-light);stroke-width:var(--wire)}
+  .star,.star-label{cursor:pointer;touch-action:manipulation;outline:none}
+  .star:focus-visible,.star:focus{outline:none}
   .star .hit{pointer-events:all}
-  .star .focus-halo{opacity:0;pointer-events:none;transition:opacity .35s ease}
-  .star:focus-visible .focus-halo,
-  body.kbd .star:focus .focus-halo{opacity:1}
-  @media (hover:hover) and (pointer:fine){
-    .star.lit:hover .glow{filter:brightness(1.4)}
-    .star-label:hover{fill:var(--gold)}
-  }
-  /* étoile-mois : un simple point blanc lumineux, comme une vraie étoile
-     brillante — noyau blanc net, halo qui décroît en douceur, léger
-     scintillement. Que des cercles et de l'opacité, aucune forme dessinée
-     et aucun transform SVG : rendu identique sur ordinateur et téléphone. */
-  .star .glow{opacity:0;transition:opacity 2s ease,filter .35s ease}
-  /* premier temps de la révélation : les étoiles des mois sont déjà là dans
-     le ciel, un peu plus lumineuses que les autres, sans fil ni noms */
-  .star.present .glow{opacity:.74}
-    .star.present.dim .glow{opacity:.92}
-  /* le fil les rejoint et elles s'allument pleinement */
+  .star .focus-halo{opacity:0;transition:opacity .3s}
+  .star:focus-visible .focus-halo,body.kbd .star:focus .focus-halo{opacity:1}
+  .star .glow{pointer-events:none;opacity:0;transition:opacity .7s ease,transform .45s}
+  .star.present .glow{opacity:.84}
+  .star.present:not(.lit) .spike{opacity:.88;transform:scale(.86)}
   .star.lit .glow{opacity:1}
-  .star.present .halo-outer{animation:twinkle-halo 4.6s ease-in-out infinite}
-  .star.present .halo-inner{animation:twinkle-halo 3.8s ease-in-out infinite reverse}
-  .star.present .core{animation:twinkle-core 3.4s ease-in-out infinite}
-  @keyframes twinkle-halo{0%,100%{opacity:.62}50%{opacity:1}}
-  @keyframes twinkle-core{0%,100%{opacity:.78}50%{opacity:1}}
-  .star-label{font-family:var(--hand);font-size:37px;font-weight:600;fill:var(--ink);
-    paint-order:stroke;stroke:rgba(2,3,14,.85);stroke-width:5px;stroke-linejoin:round;
-    opacity:0;transform:translateY(8px);transition:opacity 1s ease,transform 1s ease,fill .3s ease;
-    pointer-events:auto;cursor:pointer}
-  .star-label.show{opacity:.96;transform:none}
-  #replay{position:fixed;z-index:12;left:16px;bottom:calc(16px + var(--safe-bottom));
-    width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
-    color:rgba(253,246,236,.55);background:rgba(16,18,44,.42);border:1px solid rgba(253,246,236,.16);
-    opacity:0;pointer-events:none;visibility:hidden;
-    transition:opacity 1s ease,color .3s ease,visibility 0s 1s}
-  #replay.show{opacity:1;pointer-events:auto;visibility:visible;transition:opacity 1s ease,color .3s ease}
-  #replay:hover{color:var(--ink)}
-  #replay svg{width:20px;height:20px}
+  .star.lit.dim .glow{opacity:.7}
+  .spike{transform:scale(.6);opacity:.2;transition:opacity .5s, transform .55s}
+  .lit .spike{opacity:1;transform:scale(1)}
+  .star .halo-outer{opacity:.22}
+  .star.present .halo-outer{animation:breath 4s ease-in-out infinite alternate}
+  @keyframes breath{from{opacity:.08}to{opacity:.36}}
+  .star-label{font:400 var(--label-size) var(--hand);fill:#d5e4fa;
+    paint-order:stroke;stroke:#04091f66;stroke-width:1.8px;stroke-linejoin:round;
+    opacity:0;transform:translateY(7px);transition:opacity .8s,transform .9s,fill .32s;pointer-events:none}
+  .star-label.show{opacity:1;transform:none;pointer-events:auto}
+  .star-label.future-label{fill:#ffda91;font-size:calc(var(--label-size)*1.12)}
+  .star.active .glow,.star:focus-visible .glow,.star:active .glow{transform:scale(1.38)}
+  .star.active .spike,.star:active .spike{transform:scale(1.45)}
+  .star.active+.star-label,.star:focus-visible+.star-label{fill:#ffda93}
+  #replay{position:fixed;z-index:12;left:max(16px,env(safe-area-inset-left));bottom:calc(16px + var(--safe-bottom));
+    width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+    color:#f7e7cfbc;background:#10173659;border:1px solid #e8e1ff36;opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .5s,color .3s,visibility 0s .5s}
+  #replay.show{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .8s,color .3s}
+  /* Passage direct (« cliquer pour passer ») : fondus courts, la
+     constellation est là en une fraction de seconde. L'ouverture
+     complète, sans clic, garde ses durées d'origine. */
+  html.jump #intro.gone{transition:opacity .3s ease}
+  html.jump #sky-wrap{transition:opacity .35s}
+  html.jump #stage.on{transition:opacity .35s}
+  html.jump #sky-wrap #links{transition:opacity .4s}
+  html.jump .star .glow{transition:opacity .35s ease,transform .45s}
+  html.jump .spike{transition:opacity .35s,transform .4s}
+  html.jump .star-label{transition:opacity .4s,transform .45s,fill .32s}
+  html.jump #dust{transition:opacity .45s ease}
+  html.jump #stage-title{transition:opacity .45s,transform .5s}
+  html.jump #replay.show{transition:opacity .4s,color .3s}
+  #replay:hover{color:white;border-color:#ffe8b290}
+  #replay svg{width:19px;height:19px}
+  @media(max-height:550px){
+    #replay{bottom:8px;left:8px}
+  }
+  @media(max-width:440px){#replay{bottom:calc(9px + var(--safe-bottom));left:10px;width:38px;height:38px}
+  }
 
   /* ---------- mois ---------- */
   #month{position:fixed;inset:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;
@@ -189,32 +182,31 @@
     padding:calc(70px + env(safe-area-inset-top,0px)) 20px calc(90px + var(--safe-bottom))}
   #back{position:fixed;z-index:22;top:calc(14px + env(safe-area-inset-top,0px));left:14px;
     display:flex;align-items:center;gap:7px;padding:9px 16px 9px 12px;border-radius:999px;
-    font-family:var(--hand);font-size:23px;line-height:1;color:var(--ink);
+    font-family:var(--hand);font-weight:400;font-size:21px;line-height:1;color:var(--ink);
     background:rgba(14,16,42,.5);border:1px solid rgba(253,246,236,.18);
     opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s ease,visibility 0s .8s}
   #back.show{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .8s ease}
   #back svg{width:17px;height:17px}
-  #month h2{font-family:var(--hand);font-weight:700;font-size:clamp(46px,11vw,68px);text-align:center;
+  #month h2{font-family:var(--hand);font-weight:400;font-size:clamp(42px,11.5vw,60px);text-align:center;
     color:var(--ink);text-shadow:0 0 30px rgba(255,190,140,.5),0 3px 14px rgba(0,0,0,.85)}
   .memory{margin-top:64px;display:flex;flex-direction:column;align-items:center}
-  .memory .caption{font-family:var(--hand);font-weight:600;font-size:clamp(27px,6.4vw,34px);
-    line-height:1.22;text-align:center;max-width:520px;color:#fff3df;
+  .memory .caption{font-family:var(--hand);font-weight:400;font-size:clamp(24px,6.4vw,28px);
+    line-height:1.42;text-align:center;max-width:520px;color:#fff3df;
     text-shadow:0 0 18px rgba(255,205,140,.35),0 2px 12px rgba(0,0,0,.9);margin-top:22px}
   .print{position:relative;padding:0;background:none}
   .print .frame{display:block;padding:10px 10px 14px;background:linear-gradient(160deg,#fffdf7,#f3ead9);
     border-radius:4px;box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 44px rgba(255,196,130,.16);
     animation:floaty 7.5s ease-in-out infinite alternate;will-change:transform}
-  /* EMPLACEMENT PHOTO VIDE : zone en pointilles a la place de l'image.
-     Pour remplir : remplacer ce bloc par <img src="..." alt="...">. */
+  /* Cadre photo vide hérité de la structure, inutilisé avec les vraies photos. */
   .photo-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
     width:min(74vw,330px);aspect-ratio:3/4;border-radius:2px;color:#8a7a5f;
     background:linear-gradient(165deg,#f7f1e3,#ece1cb);
     border:2px dashed rgba(138,122,95,.55)}
   .photo-slot svg{width:44px;height:44px;opacity:.55}
-  .photo-slot .slot-text{font-family:var(--hand);font-size:27px;font-weight:600;line-height:1}
+  .photo-slot .slot-text{font-family:var(--hand);font-size:23px;font-weight:400;line-height:1}
   .photo-slot .slot-sub{font-size:12px;letter-spacing:.04em;color:rgba(138,122,95,.85)}
-  .template-note{margin-top:34px;text-align:center;font-family:var(--hand);
-    font-size:23px;color:rgba(253,246,236,.55)}
+  .template-note{margin-top:34px;text-align:center;font-family:var(--hand);font-weight:400;
+    font-size:22px;color:rgba(253,246,236,.55)}
   .memory:nth-of-type(odd) .print .frame{--rot:-2.2deg}
   .memory:nth-of-type(even) .print .frame{--rot:1.8deg;animation-delay:-3s}
   .memory:nth-of-type(3) .print .frame{--rot:-1.2deg;animation-delay:-5s}
@@ -260,7 +252,7 @@
     filter:drop-shadow(0 1px 5px rgba(60,30,0,.75))}
   #moon .glyph svg{width:24px;height:24px}
   #player .meta{flex:1;min-width:0}
-  #player .track{font-family:var(--hand);font-size:19.5px;letter-spacing:-.2px;font-weight:600;line-height:1.05;
+  #player .track{font-family:var(--hand);font-size:21px;font-weight:400;line-height:1.1;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #player .artist{font-size:12.5px;color:var(--ink-dim);margin-top:1px}
   #player .bar-row{display:flex;align-items:center;gap:9px;margin-top:7px}
@@ -293,24 +285,22 @@
     color:rgba(253,246,236,.75);background:rgba(20,22,52,.45);
     border:2px dashed rgba(253,246,236,.4);box-shadow:0 30px 80px rgba(0,0,0,.85)}
   #lightbox .lb-slot svg{width:56px;height:56px;opacity:.6}
-  #lightbox .lb-slot .slot-text{font-family:var(--hand);font-size:34px;font-weight:600;line-height:1}
+  #lightbox .lb-slot .slot-text{font-family:var(--hand);font-size:26px;font-weight:400;line-height:1}
   #lightbox .lb-slot .slot-sub{font-size:13px;color:rgba(253,246,236,.55)}
-  #lightbox .cap{font-family:var(--hand);font-size:clamp(24px,6vw,31px);font-weight:600;
-    text-align:center;max-width:560px;line-height:1.2;color:#fff3df}
+  #lightbox .cap{font-family:var(--hand);font-size:clamp(24px,6.4vw,28px);font-weight:400;
+    text-align:center;max-width:560px;line-height:1.4;color:#fff3df}
   #lb-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;
     width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
     background:rgba(20,22,52,.6);border:1px solid rgba(253,246,236,.25);color:var(--ink)}
   #lb-close svg{width:19px;height:19px}
 
   /* ---------- finitions ---------- */
-  .thread{visibility:hidden}.star .glow{display:none} /* dessinés dans le canvas */
+
   #intro,#stage{touch-action:none}
   button:focus-visible,input:focus-visible{outline:none;box-shadow:0 0 0 1px rgba(243,201,138,.5),0 0 24px 6px rgba(243,201,138,.38)}
   .print:focus-visible{box-shadow:none}
   .print:focus-visible .frame{box-shadow:0 0 40px 12px rgba(243,201,138,.45)}
-  .star-label{transition:opacity 1.4s cubic-bezier(.3,0,.2,1),transform 1.6s cubic-bezier(.16,.8,.24,1),fill .3s}
-  @media (max-width:600px),(max-height:520px){.star-label{font-size:43px}}
-  @media (max-height:520px){#stage-title{font-size:26px;margin-top:4px}#heart{width:min(92vw,calc((100dvh - 48px)*1.064))}
+  @media (max-height:520px){
     .msg{font-size:13.5px;padding:7px 13px}#chat{width:min(640px,100%);gap:5px}#skip-hint{bottom:4px;font-size:17px}}
   .print .frame{padding:11px 11px 34px;animation:floaty 9s cubic-bezier(.45,0,.55,1) infinite alternate}
   @keyframes floaty{
@@ -345,7 +335,7 @@
   .memory.single img{display:block;width:min(74vw,360px);height:auto}
   .memory.single.tall img{width:min(62vw,300px)}
   .memory.single.wide img{width:min(86vw,520px)}
-  .memory .caption.long{font-size:clamp(23px,5.4vw,29px)}
+  .memory .caption.long{font-size:clamp(22.5px,6vw,26px)}
   .memory.collage-memory{align-items:stretch}
   .collage-stack{position:relative;width:min(100%,760px);margin:0 auto}
   .collage-stack>.print{position:absolute;padding:0;transition:transform .5s cubic-bezier(.2,1.2,.4,1)}
@@ -361,21 +351,27 @@
     box-shadow:0 24px 60px rgba(0,0,0,.65);position:relative}
   .text-card::after{content:"";position:absolute;inset:7px;border:1.5px dashed rgba(243,201,138,.35);
     border-radius:4px;pointer-events:none}
-  .text-card p{font-family:var(--hand);font-weight:600;font-size:clamp(26px,6vw,32px);
-    line-height:1.3;color:#fff3df}
+  .text-card p{font-family:var(--hand);font-weight:400;font-size:clamp(25px,6.6vw,29px);
+    line-height:1.5;color:#fff3df}
+  /* petite histoire : les mots de Manek entre les images, texte long
+     aligne a gauche pour rester lisible, inclinaison alternee */
+  .text-card.story{max-width:min(620px,100%);padding:38px 36px 34px;text-align:left}
+  .text-card.story.tilt-r{transform:rotate(.45deg)}
+  .text-card.story p{font-size:clamp(24px,6.2vw,28px);line-height:1.58}
+  @media (max-width:600px){.text-card.story{padding:32px 26px 28px}}
   .waiting{margin-top:72px;text-align:center}
   .waiting .waiting-frame{width:min(300px,78vw);aspect-ratio:4/3;margin:0 auto;display:grid;place-items:center;
     border:2px dashed rgba(253,246,236,.35);border-radius:6px;transform:rotate(-1.4deg);
     background:rgba(20,22,52,.35);color:rgba(253,246,236,.8)}
   .waiting .waiting-frame svg{width:54px;height:54px;opacity:.75}
-  .waiting p{margin-top:26px;font-family:var(--hand);font-weight:600;
-    font-size:clamp(26px,6vw,32px);color:rgba(253,246,236,.78);transform:rotate(-.5deg)}
+  .waiting p{margin-top:26px;font-family:var(--hand);font-weight:400;
+    font-size:clamp(25px,6.6vw,29px);color:rgba(253,246,236,.78);transform:rotate(-.5deg)}
   #lb-prev,#lb-next{position:absolute;top:50%;transform:translateY(-50%);z-index:2;
     width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink);
     background:rgba(20,22,52,.6);border:1px solid rgba(253,246,236,.25)}
   #lb-prev{left:12px}#lb-next{right:12px}
   #lb-prev svg,#lb-next svg{width:20px;height:20px}
-  #lb-count{font-family:var(--hand);font-size:22px;color:rgba(253,246,236,.7)}
+  #lb-count{font-family:var(--hand);font-weight:400;font-size:19px;color:rgba(253,246,236,.7)}
   #lb-img{box-shadow:0 30px 80px rgba(0,0,0,.85)}
   @media (max-width:600px){#lb-prev{left:6px}#lb-next{right:6px}}
   /* variantes de collages reprises de la V1 (positions et espacements) */
@@ -535,16 +531,177 @@
   .collage-stack.collage-18 > .print:nth-child(17) { left: 1%; top: 79.8%; width: 43%; transform: rotate(1.6deg); z-index: 17; }
   .collage-stack.collage-18 > .print:nth-child(18) { left: 23%; top: 91.3%; width: 54%; transform: rotate(-1.3deg); z-index: 18; }
   .collage-stack>.print:hover,.collage-stack>.print:focus-visible{transform:translateY(-6px) rotate(0deg) scale(1.04)}
+
+  /* ---------- 14e étoile : le futur, au creux du cœur ---------- */
+
+  #month.future h2{font-size:clamp(42px,11.5vw,60px);line-height:1.22;color:#ffedcb;
+    text-shadow:0 0 34px rgba(243,201,138,.65),0 3px 14px rgba(0,0,0,.85)}
+  .future-letter{max-width:600px;margin:64px auto 0;padding:46px 34px 42px;text-align:center;
+    background:rgba(24,20,48,.55);border:1px solid rgba(243,201,138,.35);border-radius:6px;
+    box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 44px rgba(243,201,138,.12);position:relative;
+    opacity:0;transform:rotate(-.4deg) translateY(34px);
+    transition:opacity 1s ease .3s,transform 1.5s cubic-bezier(.16,.8,.24,1) .3s}
+  .future-letter::after{content:"";position:absolute;inset:7px;border:1.5px dashed rgba(243,201,138,.4);
+    border-radius:4px;pointer-events:none}
+  #month.on .future-letter{opacity:1;transform:rotate(-.4deg)}
+  .future-line{font-family:var(--hand);font-weight:400;font-size:clamp(26px,7vw,30px);
+    line-height:1.55;color:#fff3df;opacity:0;transform:translateY(16px);
+    transition:opacity 1.3s ease,transform 1.5s cubic-bezier(.16,.8,.24,1);
+    transition-delay:calc(.7s + var(--i,0) * .95s)}
+  .future-line + .future-line{margin-top:20px}
+  #month.on .future-line{opacity:1;transform:none}
+  .future-letter.waiting .future-line{font-size:clamp(24px,6.4vw,27px);color:rgba(253,246,236,.72)}
+  @media (prefers-reduced-motion: reduce){
+    .future-letter,.future-line{transition:none;transform:none}
+    .future-line{opacity:1}
+  }
+  /* La bulle de saisie reste accolée au prochain message. */
+  #intro{background:radial-gradient(ellipse at 50% 45%,#101021,#03040c 62%,#010206)}
+  #chat{position:relative;max-height:calc(100dvh - 104px - var(--safe-bottom));overflow:hidden;padding:5px 3px}
+  #chat>*{flex-shrink:0}
+  .msg.her,.typing.her{background:linear-gradient(125deg,#473275,#36265e);box-shadow:inset 0 1px #ffffff18}
+  .msg.him,.typing.him{background:linear-gradient(125deg,#f9ebe0,#f6dce5)}
+  .typing.show{position:absolute;z-index:1}
+  .typing.her{left:3px}.typing.him{right:3px}
+  #skip-hint{font:italic 22px "Cormorant",Georgia,serif;color:#f3e4d7b8}
+  #month{background:linear-gradient(#03071c38,#04061d6b)}
+  #month-inner h2{line-height:1.12}
+  #month:not(.future) h2{font:400 clamp(42px,11.5vw,58px)/1.2 var(--hand);color:#dce7ff}
+  #player{background:linear-gradient(110deg,#161936e8,#0b1129cf);border-color:#ffddb73b}
+  #month .memory,#month .print{overflow-anchor:none}
+  #month:not(.on) .print .frame{animation-play-state:paused}
+  #memories{overflow:clip;overflow-clip-margin:36px}
+  #month{overflow-x:hidden}
+  @media(max-height:520px){#chat{max-height:calc(100dvh - 55px)}#skip-hint{font-size:17px}}
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition-duration:.15s!important;transition-delay:0s!important}
+    #heart-wrap,.star.active .glow,.star:focus-visible .glow,.star.active .spike{transform:none}
+  }
+</style>
+<style>
+/* Always Forever, écriture manuscrite de Brittney Murphy Design,
+gratuite pour un usage personnel (assets/always-forever.woff2).
+Elle couvre les accents français ; Cormorant ne sert que de repli
+pour les guillemets et tirets qu'elle n'a pas, et pour
+« toucher pour passer ».
+
+Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ */
+@font-face{font-family:"Always Forever";font-weight:400;font-style:normal;font-display:swap;src:url(assets/always-forever.woff2) format("woff2")}
+@font-face{font-family:"Cormorant";font-weight:400;font-style:italic;font-display:swap;src:url(assets/cormorant-italic.woff) format("woff")}
 </style>
 </head>
 <body>
 
-<div id="sky-wrap" aria-hidden="true">
-  <canvas id="sky"></canvas>
-  <canvas id="sky-mid"></canvas>
-  <canvas id="sky-soft"></canvas>
-  <div id="veil"></div>
-  <div id="bloom"></div>
+<div id="sky-wrap">
+  <div id="firmament">
+  <canvas id="space" aria-hidden="true"></canvas>
+  <canvas id="links" aria-hidden="true"></canvas>
+  <canvas id="map" aria-hidden="true"></canvas>
+  <canvas id="sky" aria-hidden="true"></canvas>
+<main id="stage" aria-label="La constellation de notre première année">
+  <div id="stage-title"><canvas id="title-dust" role="img" aria-label="notre première année">notre première année</canvas></div>
+  <div id="heart-wrap">
+    <canvas id="dust" role="img" aria-label="je t'aime, écrit en poussière d’étoiles"></canvas>
+    <svg id="heart" viewBox="0 0 1000 1000" role="group" aria-label="Treize étoiles en forme de cœur, une par mois, et une quatorzième étoile dorée au creux du cœur, entre les deux décembres"></svg>
+  </div>
+</main>
+  </div>
+  <canvas id="veil" aria-hidden="true"></canvas>
+  <canvas id="sky-mid" aria-hidden="true"></canvas>
+  <canvas id="sky-soft" aria-hidden="true"></canvas>
   <div id="vignette"></div>
 </div>
 
@@ -566,13 +723,7 @@
   <div id="skip-hint">toucher pour passer</div>
 </section>
 
-<main id="stage" aria-label="La constellation de notre première année">
-  <div id="stage-title">notre première année</div>
-  <div id="heart-wrap">
-    <svg id="heart" viewBox="0 0 1000 940" role="group" aria-label="Treize étoiles en forme de cœur, une par mois"></svg>
-  </div>
-</main>
-<button id="replay" aria-label="Rejouer l'ouverture" title="Rejouer l'ouverture">
+<button id="replay" inert aria-label="Rejouer l'ouverture" title="Rejouer l'ouverture">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.3"/><path d="M3 4v5h5"/></svg>
 </button>
 
@@ -603,13 +754,13 @@
   </div>
 </section>
 
-<button id="back" aria-label="Retour à la constellation">
+<button id="back" inert aria-label="Retour à la constellation">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
   la constellation
 </button>
 
 
-<div id="lightbox" role="dialog" aria-modal="true" aria-label="Photo en plein écran">
+<div id="lightbox" inert role="dialog" aria-modal="true" aria-label="Photo en plein écran">
   <button id="lb-close" aria-label="Fermer">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
@@ -621,7 +772,7 @@
 </div>
 
 <!-- Musique du mois : source branchee par fillMonth(), jamais en autoplay. -->
-<audio id="audio" preload="none"></audio>
+<audio id="audio" preload="auto"></audio>
 
 <script>
 (function(){
@@ -629,263 +780,718 @@
 var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var $ = function(id){ return document.getElementById(id); };
 
-/* ================= ciel en canvas ================= */
-/* RÉGLAGES DU CIEL
-   voyage : vitesse de traversée pendant le saut vers un mois (environ
-     trois fois l'ancienne, c'est le passage à la vitesse lumière) ;
-   trainee : étirement des étoiles en lignes radiales pendant le saut ;
-   etoilesVoyage : plafond du champ d'étoiles qui ne s'allume que
-     pendant le voyage, le ciel au repos reste exactement le même. */
-var CIEL = { vives:380, parallaxe:16, voyage:.00185, trainee:.19, etoilesVoyage:1150, scintillement:.22, filantes:.0016, dprMax:1.5 };
-var canvas=$("sky"), ctx=canvas.getContext("2d"), mid=$("sky-mid"), soft=$("sky-soft");
-var W=0,H=0,DPR=1,far,near,live=[],warpStars=[],shooting=null,lastT=0,tick=0,skyRunning=false,softOn=false;
-var warp=0,warpTarget=0,warpAnim=null,parX=0,parY=0,parTX=0,parTY=0,conA=0,trace=[],fx=[];
-/* segments du champ de voyage regroupés par teinte, épaisseur et éclat :
-   quelques dizaines de tracés par image au lieu d'un par étoile, pour
-   rester fluide sur téléphone même avec un millier d'étoiles étirées */
-var warpBuckets=[]; for(var bi=0;bi<42;bi++) warpBuckets.push([]);
-/* températures de couleur : bleutées, blanches, dorées, orangées */
-var TINTS=["170,192,255","210,224,255","255,255,255","255,255,255","255,240,220","255,214,170","255,190,145"];
-function rnd(a,b){ return a+Math.random()*(b-a); }
-function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)/1.5; }
-/* étoile : noyau net puis halo qui décroît */
-var SPR=TINTS.map(function(col){
-  var c=document.createElement("canvas"); c.width=c.height=64;
-  var g=c.getContext("2d"), r=g.createRadialGradient(32,32,0,32,32,32);
-  [[0,"255,255,255",1],[.09,"255,255,255",.95],[.16,col,.42],[.34,col,.11],[.65,col,.03],[1,col,0]].forEach(function(s){ r.addColorStop(s[0],"rgba("+s[1]+","+s[2]+")"); });
-  g.fillStyle=r; g.fillRect(0,0,64,64); return c;
+/* Ciel procédural. Une graine stable évite de changer de ciel à chaque rotation. */
+const TAU=Math.PI*2, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+function ease(x){x=clamp(x);return x*x*(3-2*x)}
+function ramp(a,b,t){return ease((t-a)/(b-a))}
+function randomStream(seed){
+  return function(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296 }
+}
+const canvas=$("sky"), ctx=canvas.getContext("2d"), space=$("space"), map=$("map"), dust=$("dust");
+let W=0,H=0,D=1,S=0,topY=0,live=[],twinkles=[],letterStars=[],meteors=[],nextMeteor=0;
+let skyRunning=false,frame=0,lastT=0,parX=0,parY=0,targetX=0,targetY=0,opening=0,flight=null;
+function surface(w,h){
+  const c=document.createElement("canvas");c.width=w;c.height=h;return c;
+}
+function fit(c,w,h,d){
+  c.width=Math.round(w*d);c.height=Math.round(h*d);
+  const g=c.getContext("2d");g.setTransform(c.width/w,0,0,c.height/h,0,0);return g;
+}
+function light(g,x,y,r,col,a){
+  const q=g.createRadialGradient(x,y,0,x,y,r);
+  for(const [at,v] of [[0,1],[.09,.74],[.23,.33],[.55,.085],[1,0]])q.addColorStop(at,'rgba('+col+','+a*v+')');
+  g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)
+}
+function point(g,x,y,r,c){
+  g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()
+}
+const colors=["144,195,255","196,225,255","255,246,236","255,188,100","255,160,197"];
+const sprites=colors.map((c,i)=>{
+  const s=surface(96,96),g=s.getContext("2d");
+  light(g,48,48,48,c,.78); light(g,48,48,17,c,.92);
+  point(g,48,48,4.6,i===3?"#ffedb9":"#fff");return s;
 });
-function layer(){ var c=document.createElement("canvas"); c.width=(W+60)*DPR; c.height=(H+60)*DPR; var g=c.getContext("2d"); g.scale(DPR,DPR); return [c,g]; }
-function blob(g,x,y,r,col,a){ var q=g.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,"rgba("+col+","+a+")"); q.addColorStop(1,"rgba("+col+",0)"); g.fillStyle=q; g.fillRect(x-r,y-r,2*r,2*r); }
-function dot(g,x,y,r,col,a){ g.fillStyle="rgba("+col+","+a.toFixed(2)+")"; g.beginPath(); g.arc(x,y,r,0,6.283); g.fill(); }
-/* deux plans fixes précalculés (lointain, proche) + étoiles vives avec profondeur z */
-function buildSky(){
-  var f=layer(), n=layer(), g=f[1], M=Math.max(W,H), i;
-  far=f[0]; near=n[0];
-  var bg=g.createLinearGradient(0,0,0,H+60); bg.addColorStop(0,"#02040f"); bg.addColorStop(.6,"#080c28"); bg.addColorStop(1,"#0d0d2a");
-  g.fillStyle=bg; g.fillRect(0,0,W+60,H+60);
-  /* nébuleuses */
-  [[.18,.22,.5,"90,70,180",.11],[.86,.16,.42,"40,120,165",.08],[.74,.74,.55,"160,66,128",.07],[.1,.86,.5,"50,86,180",.08]].forEach(function(c){
-    for(var k=0;k<7;k++) blob(g,c[0]*W+gauss()*M*.18,c[1]*H+gauss()*M*.14,M*c[2]*rnd(.25,.6),c[3],c[4]);
-  });
-  /* voie lactée : nuages de lumière, poussières sombres, grains d'étoiles */
-  g.save(); g.translate(W/2,H/2); g.rotate(-.62);
-  var L=M*1.5, T=Math.min(W,H)*.22+40;
-  for(i=0;i<150;i++) blob(g,rnd(-L/2,L/2),gauss()*T*.7,rnd(T*.15,T*.7),Math.random()<.25?"255,225,205":"185,198,255",.045);
-  for(i=0;i<60;i++) blob(g,rnd(-L/2,L/2),gauss()*T*.3+T*.08,rnd(T*.06,T*.24),"3,4,16",.32);
-  for(i=0;i<5200;i++) dot(g,rnd(-L/2,L/2),gauss()*T,Math.random()<.95?.5:.9,"225,232,255",rnd(.1,.6));
-  g.restore();
-  for(i=0;i<W*H/700;i++) dot(g,rnd(0,W+60),rnd(0,H+60),rnd(.25,.7),"230,236,255",rnd(.15,.7));
-  g=n[1]; g.globalCompositeOperation="lighter";
-  for(i=0;i<W*H/4200;i++){ var r=rnd(2,4.5); g.globalAlpha=rnd(.3,.85); g.drawImage(SPR[i*5%7],rnd(0,W+60)-r,rnd(0,H+60)-r,r*2,r*2); }
-  live=[];
-  for(i=0;i<Math.min(CIEL.vives,W*H/1800);i++){ var s={col:i%7,r:2.5+Math.pow(Math.random(),4)*11,ph:rnd(0,6.28),sp:rnd(.7,2.4),a:rnd(.45,1)}; place(s,rnd(.3,1)); live.push(s); }
-  /* champ de voyage : beaucoup plus d'étoiles, invisibles au repos,
-     qui s'étirent en lignes lumineuses radiales pendant le saut.
-     Teintes surtout blanches et bleutées, un peu de doré. */
-  warpStars=[];
-  var cols=[1,2,3,3,2,4,0], nb=Math.round(Math.max(520,Math.min(CIEL.etoilesVoyage,W*H/1100)));
-  for(i=0;i<nb;i++){
-    var w=Math.random(), ws={col:cols[i%7],wc:w<.55?0:(w<.87?1:2),a:rnd(.5,1)};
-    placeWarp(ws,rnd(.16,1.04)); warpStars.push(ws);
+function spark(g,x,y,r,i=1,spikes=false){
+  g.drawImage(sprites[i],x-r,y-r,2*r,2*r);
+  if(spikes){
+    g.save();g.translate(x,y);g.fillStyle='rgba('+colors[i]+',.95)';
+    g.scale(r/20,r/20);g.beginPath();
+    g.moveTo(-14,0);g.lineTo(-1,-1);g.lineTo(0,-18);g.lineTo(1,-1);g.lineTo(14,0);
+    g.lineTo(1,1);g.lineTo(0,18);g.lineTo(-1,1);g.closePath();g.fill();
+    point(g,0,0,1.55,"white");g.restore()
   }
 }
-function place(s,z){ s.z=z; s.x=rnd(-.58,.58)*W*z; s.y=rnd(-.58,.58)*H*z; }
-/* même placement, en évitant le point de fuite exact au centre */
-function placeWarp(s,z){
-  place(s,z);
-  if(Math.abs(s.x)<W*.035&&Math.abs(s.y)<H*.035) s.x+=(s.x<0?-1:1)*W*.06*z;
+/* Une optique commune, du champ lointain aux étoiles qui ouvrent un mois.
+   Le disque central, l'auréole et les aigrettes sont intégrés dans une
+   petite texture. La même texture sert aux deux supports, canvas et SVG. */
+const spectra=[
+  [129,178,255],[176,211,255],[255,234,204],[255,184,100],[253,179,187],[196,180,255]
+];
+function optics(rgb,spike){
+  const n=192,c=surface(n,n),g=c.getContext("2d"),im=g.createImageData(n,n);
+  const a=im.data;
+  for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++,k+=4){
+    const u=(x+.5)/96-1,v=(y+.5)/96-1,r2=u*u+v*v;
+    if(r2>=1)continue;
+    const r=Math.sqrt(r2);
+    const core=Math.exp(-r2*265), inner=Math.exp(-r*13), outer=Math.exp(-r*4.4);
+    const ray=Math.exp(-Math.abs(u)*156-Math.abs(v)*4.2)+Math.exp(-Math.abs(v)*172-Math.abs(u)*5.5);
+    const faint=Math.exp(-Math.min(Math.abs(u-v),Math.abs(u+v))*130-9*r);
+    const strength=(1.74*core+.75*inner+.29*outer+spike*(1.55*ray+.32*faint))*(1-ramp(.7,1,r));
+    const white=clamp(1.45*core+inner*.14+ray*spike*.42);
+    for(let i=0;i<3;i++)a[k+i]=rgb[i]+(255-rgb[i])*white;
+    a[k+3]=255*clamp(strength);
+  }
+  g.putImageData(im,0,0);return c
+}
+const opticsBank=spectra.map(rgb=>[optics(rgb,0),optics(rgb,.52),optics(rgb,1.08)]);
+const opticalSources=new Map();
+function starSource(col,beam){
+  const key=col*3+beam;
+  if(!opticalSources.has(key))opticalSources.set(key,opticsBank[col][beam].toDataURL("image/png"));
+  return opticalSources.get(key)
+}
+function starLight(g,x,y,r,col,beam=0){
+  g.drawImage(opticsBank[col][beam],x-r,y-r,2*r,2*r)
+}
+const heartLight=[
+  [1,.98,2],[2,.80,1],[0,1.03,2],[1,.85,1],[2,.93,2],[5,.77,1],[1,1.12,2],
+  [2,.83,2],[1,.96,1],[0,.86,2],[2,1.03,2],[1,.91,1],[1,.79,1],[3,1.33,2]
+];
+function monthOptics(i){
+  const [col,relative,beam]=heartLight[i];
+  return {col,beam,r:relative*clamp(.065*S,26,60)}
+}
+// Poussière et gaz sont modulés par les mêmes filaments à l'échelle de l'écran.
+function grainField(x,y){
+  return .54*noise(8*x/W+18,7*y/H-3)+.29*noise(34*x/W,29*y/H)+.17*noise(81*x/W,64*y/H)
+}
+function scatter(g,x,y,r,rand,warm=0){
+  g.save();
+  const amount=Math.round(clamp(1.45*r,32,175));
+  for(let j=0;j<amount;j++){
+    const a=rand()*TAU,d=r*rand()**1.65;
+    const u=x+d*Math.cos(a),v=y+d*Math.sin(a)*.78;
+    const q=grainField(u,v);
+    g.globalAlpha=(.16+.68*rand())*clamp(q*1.6)*(1-.68*d/r);
+    const col=rand()<warm?3:(rand()>.42?1:2);
+    const size=.26+rand()**6*.84;
+    if(size>.91)starLight(g,u,v,5+rand()*5,col);
+    else point(g,u,v,size,'rgb('+spectra[col]+')')
+  }
+  g.restore()
+}
+/* Un fil ressort près des étoiles et se perd dans le gaz à mi-chemin. */
+function strand(g,p,q,w,warm,rand){
+  const [x,y]=p,dx=q[0]-x,dy=q[1]-y,len=Math.hypot(dx,dy);
+  const tint=warm?"255,202,130":"183,216,255";
+  const l=g.createLinearGradient(x,y,...q);
+  for(let j=0;j<=10;j++){
+    const f=j/10,cloud=grainField(x+f*dx,y+f*dy);
+    const opacity=(.31+.46*Math.abs(f*2-1)**1.4)*(.56+.66*cloud);
+    l.addColorStop(f,"rgba("+tint+","+opacity+")")
+  }
+  g.save();g.beginPath();g.moveTo(x,y);g.lineTo(...q);
+  g.strokeStyle=l;g.lineWidth=w*4;g.globalAlpha=.115;g.stroke();
+  g.lineWidth=w;g.globalAlpha=warm?.94:.87;g.stroke();
+  for(let i=0;i<len*(warm?1.64:.73);i++){
+    const f=rand(),range=(1+rand()**2*11)*w;
+    const u=x+dx*f+(rand()-.5)*range,v=y+dy*f+(rand()-.5)*range;
+    g.globalAlpha=(.13+rand()*.63)*(.44+grainField(u,v));
+    point(g,u,v,(.24+.69*rand()**3)*clamp(w,.77,1.25),'rgb('+tint+')')
+  }
+  g.restore()
+}
+
+// Bruit de valeur multi-échelle. La texture de gaz est calculée une fois au redimensionnement.
+const noiseRand=randomStream(239),grid=Float32Array.from({length:65536},noiseRand);
+function noise(x,y){
+  let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;
+  u*=u*(3-2*u);v*=v*(3-2*v);
+  const n=(a+(b<<8))&65535;
+  return (grid[n]*(1-u)+grid[(n+1)&65535]*u)*(1-v)+(grid[(n+256)&65535]*(1-u)+grid[(n+257)&65535]*u)*v
+}
+function fbm(x,y,n=6){
+  let s=0,a=.53;
+  for(let i=0;i<n;i++){
+    s+=a*noise(x,y);a*=.5;
+    let u=x*1.72+y*1.14;y=1.72*y-1.14*x+19;x=u+27;
+  }
+  return s
+}
+function nebula(w,h){
+  const k=Math.min(.83,Math.sqrt(360000/(w*h))),n=surface(Math.ceil(w*k),Math.ceil(h*k));
+  const g=n.getContext("2d"),im=g.createImageData(n.width,n.height),p=im.data;
+  let j=0;
+  for(let y=0;y<n.height;y++)for(let x=0;x<n.width;x++){
+    const u=x/n.width,v=y/n.height,px=u*5.2+12,py=v*4.4+19;
+    const t=fbm(px*.76,py*.78,4)-.45,b=fbm(px*1.5+3*t,py*1.4+t,7);
+    const f=fbm(px*4.5+3*b,py*4+2*t,5);
+    const h=v-.91+u*.86+.091*Math.sin(7*u+1)+.26*t+.105*(b-.5);
+    const band=Math.exp(-10*h*h),core=Math.exp(-72*h*h),rift=Math.exp(-410*(h+.16*(f-.5))**2);
+    const edge=clamp(2.6*Math.hypot(u-.5,v-.48),.17,1);
+    const billow=Math.pow(clamp((b-.16)*1.47+.4*(f-.42)),2);
+    const gas=(band*.32+core*.95)*(billow*.94+.06)*(1-rift*.83)*(.22+.88*edge);
+    const red=clamp(.8-u+.46*Math.sin(u*10+1.6)+.5*t);
+    const halo=Math.exp(-9*((u-.21)**2+(v-.75)**2)),ice=Math.exp(-13*((u-.86)**2+(v-.21)**2));
+    const a=clamp(b-.26)*edge, mist=(.5+t)*band;
+    // Une seconde bande diffuse, plus chaude, rejoint la nébuleuse en son centre.
+    const delta=v-.14-.68*u-.14*Math.sin(6*u-1.6)+.28*t+.17*(f-.5);
+    const gold=Math.exp(-22*delta*delta)*(.09+billow)*(.27+.77*f);
+    const fold=Math.exp(-150*(delta+.096*(b-.5))**2)*billow;
+    const silk=(.6*gold+.54*fold)*(.37+f);
+    p[j++]=3+8*a+14*halo+9*mist+gas*(47+137*red)+silk*74;
+    p[j++]=6+14*a+5*halo+12*ice+15*mist+gas*(89-12*red)+silk*48;
+    p[j++]=20+28*a+20*halo+26*ice+39*mist+gas*(164-22*red)+silk*56;
+    p[j++]=255
+  }
+  g.putImageData(im,0,0);return n
+}
+function paintSpace(){
+  const w=W+24,h=H+24,g=fit(space,w,h,D),rand=randomStream(27182),n=nebula(w,h);
+  g.drawImage(n,0,0,w,h);g.globalCompositeOperation="lighter";
+  let area=w*h;
+  for(let i=0;i<Math.min(29000,area*.022);i++){
+    let u=rand(),v=rand();
+    const lane=i%3!==0;
+    if(lane)v=.91-.86*u-.091*Math.sin(7*u+1)+(rand()+rand()+rand()-1.5)*.24;
+    if(v<0||v>1)continue;
+    const r=(.32+Math.pow(rand(),5)*1.04)*(lane?.77:1);
+    g.globalAlpha=(lane?.45:.76)*(.25+.75*rand());
+    g.fillStyle=i%8?"#cce2ff":"#ffdeb4";g.fillRect(u*w,v*h,r,r)
+  }
+  for(let i=0;i<Math.min(3000,area/570);i++){
+    const x=rand()*w,y=rand()*h,r=rand()**3*1.03+.25;
+    g.globalAlpha=.3+.65*rand();
+    if(r>.9)starLight(g,x,y,r*7,i%4);
+    else point(g,x,y,r,i%6?"#cfddff":"#ffdbb4")
+  }
+  // Quelques petites concentrations de lumière traversent le champ entier.
+  const mistRand=randomStream(1679);
+  for(let i=0;i<clamp(area/16500,22,125);i++){
+    const x=mistRand()*w,y=mistRand()*h,r=9+mistRand()**2*14;
+    const col=[1,0,2,1,3,5][i%6];
+    g.globalAlpha=.48+.42*mistRand();
+    starLight(g,x,y,r,col,r>16?1:0);
+    if(i%3===0)scatter(g,x,y,32+r*1.6,mistRand,col===3?.65:.12)
+  }
+  g.globalAlpha=1;
+  live=[];
+  for(let i=0;i<clamp(area/3500,100,410);i++){
+    const r=2.8+rand()**5*10;
+    const x=rand()*w-12,y=rand()*h-12;
+    if(r>10&&Math.hypot((x-W/2)/2.8,y-topY-S*.5)<.082*S)continue;
+    live.push({x,y,r,col:[0,1,1,2,3,1][i%6],phase:rand()*TAU,speed:.6+rand()*2})
+  }
+}
+/* Tracés stylisés, orientés séparément pour encadrer le cœur. */
+const atlas=[
+  {name:"GRANDE OURSE",w:155,h:74,
+   pts:[[0,9],[26,3],[46,12],[64,29],[75,68],[126,74],[149,31]],lines:[[0,1,2,3,4,5,6,3]]},
+  {name:"CASSIOPÉE",w:137,h:58,
+   pts:[[0,22],[38,54],[66,11],[110,38],[137,0]],lines:[[0,1,2,3,4]]},
+  {name:"ORION",w:100,h:145,
+   pts:[[50,0],[12,20],[82,32],[35,75],[48,70],[61,64],[20,145],[90,127],[51,85],[54,97],[5,4],[0,-9]],
+   lines:[[0,1,3,4,5,2,0],[3,6],[5,7],[4,8,9],[1,10,11]]}
+];
+function drawMap(){
+  const dots=fit(map,W,H,D),g=fit($("links"),W,H,D),rand=randomStream(658);
+  twinkles=[];
+  const diffuse=randomStream(10725);
+  dots.globalCompositeOperation="lighter";
+  g.globalCompositeOperation="lighter";
+  const bottom=topY+S,portrait=W/H<1.09,margin=(W-S*.79)*.5;
+  let upper=portrait?Math.min(topY-.055*S,(topY+.08*S+H*.12)/2-9):H*.234,lower=portrait?bottom-S*.012:H*.725;
+  const square=portrait&&W/H>.68;
+  if(square)upper=Math.max(.098*H,topY-.006*S);
+  let x=portrait?(square?.158:.206)*W:margin*.48;
+  const wide=portrait?Math.min(W*(square?.22:.289),155,H*(square?.146:.174)):Math.min(margin*.68,H*.29,245);
+  const lSize=portrait?Math.min(W*.225,H*.14,148):Math.min(margin*.46,H*.185,160);
+  if(portrait)lower=Math.min(lower,H*.91-lSize*.81);
+  const sizes=[wide,.84*wide,lSize];
+  const positions=[[x,upper],[W-x,upper-.015*H],[x,lower]];
+  const label=clamp(wide*.065,8,11.5);
+  function caption(name,x,y){
+    g.save();g.font='500 '+label+'px Arial,sans-serif';g.textAlign='center';
+    if("letterSpacing" in g)g.letterSpacing=label*.21+'px';
+    g.shadowColor='#030718';g.shadowBlur=4;g.fillStyle='rgba(200,218,250,.84)';
+    g.fillText(name,x,y+label*2.35);g.restore()
+  }
+  function node(x,y,r,col,spikes){
+    const beam=spikes?2:r>14?1:0;
+    r*=1.17+.54*diffuse();
+    scatter(dots,x,y,1.9*r,diffuse,col===3?.68:.16);
+    dots.globalAlpha=.94;
+    starLight(dots,x,y,r,col,beam);
+    dots.globalAlpha=1;
+    twinkles.push({x,y,r,col,beam,phase:rand()*TAU})
+  }
+  atlas.forEach((c,i)=>{
+    const [cx,cy]=positions[i],s=sizes[i]/c.w;
+    const coords=c.pts.map(([a,b])=>[cx+(a-c.w/2)*s,cy+(b-c.h/2)*s]);
+    for(const line of c.lines){
+      for(let j=1;j<line.length;j++)
+        strand(g,coords[line[j-1]],coords[line[j]],clamp(s*.78,.72,1.15),false,diffuse)
+    }
+    coords.forEach(([a,b],j)=>{
+      const major=i===2?(j===1||j===7):j%3===0;
+      const r=clamp(s**.46,.63,1.22)*(major?21:13+rand()*4)*(j>7?.56:1);
+      node(a,b,r,i===2&&j===1?3:j%2?0:1,major)
+    });
+    if(i<2&&(H<455||W<335||(!portrait&&margin<121)||(square&&H<750)))return;
+    caption(c.name,cx,cy+c.h*s*.5)
+  });
+  // Un cookie croqué, des miettes en suspension et cinq pépites.
+  const cx=W-x,cy=lower+.007*H,R=Math.min(lSize*.64,portrait?W*.127:H*.112);
+  caption("COOKIE",cx,cy+R);
+  const outline=[[.19,-.98],[-.2,-1],[-.59,-.81],[-.88,-.5],[-1,-.12],[-.95,.32],[-.72,.69],[-.39,.92],[0,1],[.4,.92],[.73,.69],[.94,.35],[1,.02],[.77,-.03],[.66,-.24],[.43,-.23],[.30,-.43],[.34,-.6],[.16,-.74]];
+  const xy=([u,v])=>[cx+u*R,cy+v*R];
+  // La silhouette est portée par les étoiles et leurs filaments, sans aplat.
+  const contour=outline.map(xy);
+  contour.forEach((p,i)=>strand(g,p,contour[(i+1)%contour.length],clamp(R/73,.76,1.23),true,diffuse));
+  scatter(dots,cx,cy,R*1.38,diffuse,.72);
+  outline.forEach((p,i)=>node(...xy(p),clamp(R*.23,6,16)*(i%4===0?1.32:.76),3,i%4===0));
+
+  for(const [a,b,k] of [[-.31,-.54,1.1],[-.59,.04,.84],[.02,-.06,1],[.5,.33,.92],[-.16,.56,1.2]]){
+    const [u,v]=xy([a,b]),r=R*.089*k;
+    light(g,u,v,r*4.4,"255,155,53",.34);
+    for(let i=0;i<16;i++){
+      const t=rand()*TAU,d=rand()**.5*r;
+      point(g,u+Math.cos(t)*d,v+Math.sin(t)*d,.4+rand()*.93,i%2?'#ffbf6a':'#ffe6b4')
+    }
+    node(u,v,clamp(R*.22,7,18),3,false)
+  }
+  for(const [a,b,r] of [[.62,-.69,.13],[.93,-.45,.085],[.72,-1.02,.08],[1.08,-.78,.056]]){
+    node(...xy([a,b]),R*r*1.7,3,r>.11)
+  }
+}
+/* « je t'aime » : parcours manuscrit échantillonné en grains de lumière.
+   Le trait ne dépend ni d'une image ni de la police du navigateur. */
+const writing=[
+  "M5 64 Q25 57 43 34 C37 53 24 115 3 109 C-12 103 20 80 46 62 C88 35 65 21 51 49 C32 85 71 71 91 50",
+  "M129 5 C118 27 84 100 135 54 M97 32 Q123 27 141 28 M162 3 Q160 13 154 20",
+  "M200 45 C194 18 153 53 163 68 Q171 81 201 36 C190 67 180 89 220 50 L229 35 C209 82 222 80 253 46",
+  "M255 35 L244 70 C264 34 289 15 274 52 L267 69 C290 30 314 21 297 55 C286 81 310 72 325 55 C359 20 320 33 317 58 C314 83 357 70 385 42"
+];
+/* Même encre d'étoiles pour le titre et le message au cœur. Les lettres
+   décrivent le parcours de la plume, chaque point est une étoile. */
+const alphabet={
+  n:[49,"M0 56 Q12 45 15 34 L3 71 C20 40 51 15 36 49 Q18 88 49 56"],
+  o:[41,"M0 56 C24 20 41 35 26 58 C11 82 -8 71 8 46 Q19 31 30 37 C23 44 31 60 41 56"],
+  t:[35,"M0 56 Q21 36 29 6 C17 34 -9 98 35 56 M1 31 Q18 28 41 28"],
+  r:[36,"M0 56 Q19 32 13 32 Q4 44 26 39 C14 55 5 88 36 56"],
+  e:[36,"M0 56 C37 42 21 21 6 46 C-12 77 13 78 36 56"],
+  p:[44,"M0 56 Q16 35 14 33 L-12 110 C3 69 14 32 32 36 C47 40 25 86 8 65 Q22 77 44 56"],
+  m:[67,"M0 56 Q9 46 12 35 L1 70 C17 42 43 13 25 56 L20 70 C42 33 65 21 50 54 Q36 85 67 56"],
+  i:[27,"M0 56 L13 35 C0 63 -2 85 27 56 M20 14 L19 16"],
+  "è":[36,"M0 56 C37 42 21 21 6 46 C-12 77 13 78 36 56 M10 7 L21 21"],
+  a:[48,"M0 56 C21 28 33 31 33 43 C24 18 -15 76 8 71 Q19 70 35 35 C23 64 18 86 48 56"],
+  "é":[36,"M0 56 C37 42 21 21 6 46 C-12 77 13 78 36 56 M19 21 L35 6"]
+};
+const titleCanvas=$("title-dust");
+function paintTitle(){
+  const g=fit(titleCanvas,860,140,1.8),rand=randomStream(611);
+  g.globalCompositeOperation="lighter";
+  const words="notre première année".split(" ");
+  let x=22;
+  g.save();g.translate(0,12);
+  for(const word of words){
+    for(const letter of word){
+      const [advance,d]=alphabet[letter];
+      g.save();g.translate(x,0);
+      stardust(g,d,rand,(x,y,r)=>starLight(g,x,y,r*1.56,3,2),true);
+      g.restore();x+=advance
+    }
+    x+=41
+  }
+  g.restore()
+}
+const grainColors=["#ffb986","#ffdea4","#fff0d4","#fff9ed","#ffe6cd"];
+/* Échantillonnage des tracés manuscrits : getPointAtLength() recalcule
+   tout le chemin à chaque grain, des dizaines de milliers d'appels et
+   plusieurs secondes de gel. On tabule une fois chaque tracé (segments
+   M/L/Q/C, longueurs par subdivision), puis chaque grain est une
+   recherche binaire. Mêmes points, même encre, calcul quasi gratuit,
+   et le cache sert à chaque redimensionnement. */
+const pathSamples=new Map();
+function samplePath(d){
+  let sp=pathSamples.get(d);
+  if(sp)return sp;
+  const tok=d.match(/[MLQC]|-?\d*\.?\d+/g).map(t=>/[MLQC]/.test(t)?t:+t);
+  const segs=[];let i=0,cmd="",x=0,y=0;
+  while(i<tok.length){
+    if(typeof tok[i]==="string")cmd=tok[i++];
+    if(cmd==="M"){x=tok[i++];y=tok[i++];cmd="L"}
+    else if(cmd==="L"){const nx=tok[i++],ny=tok[i++];
+      segs.push([x,y,nx,ny,nx,ny,nx,ny]);x=nx;y=ny}
+    else if(cmd==="Q"){const cx=tok[i++],cy=tok[i++],nx=tok[i++],ny=tok[i++];
+      segs.push([x,y,x+2/3*(cx-x),y+2/3*(cy-y),nx+2/3*(cx-nx),ny+2/3*(cy-ny),nx,ny]);x=nx;y=ny}
+    else{const c1x=tok[i++],c1y=tok[i++],c2x=tok[i++],c2y=tok[i++],nx=tok[i++],ny=tok[i++];
+      segs.push([x,y,c1x,c1y,c2x,c2y,nx,ny]);x=nx;y=ny}
+  }
+  const N=32;let total=0;
+  for(const s of segs){
+    s.cum=[total];let px=s[0],py=s[1];
+    for(let k=1;k<=N;k++){
+      const t=k/N,u=1-t;
+      const qx=u*u*u*s[0]+3*u*u*t*s[2]+3*u*t*t*s[4]+t*t*t*s[6];
+      const qy=u*u*u*s[1]+3*u*u*t*s[3]+3*u*t*t*s[5]+t*t*t*s[7];
+      total+=Math.hypot(qx-px,qy-py);s.cum.push(total);px=qx;py=qy;
+    }
+    s.end=total;
+  }
+  sp={length:total,at(len){
+    len=Math.min(len,total);
+    let lo=0,hi=segs.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(segs[mid].end<len)lo=mid+1;else hi=mid}
+    const s=segs[lo],cum=s.cum;
+    let a=0,b=N;
+    while(a<b){const mid=(a+b)>>1;if(cum[mid]<len)a=mid+1;else b=mid}
+    const k=Math.max(1,a),span=cum[k]-cum[k-1]||1;
+    const t=((k-1)+(len-cum[k-1])/span)/N,u=1-t;
+    return {x:u*u*u*s[0]+3*u*u*t*s[2]+3*u*t*t*s[4]+t*t*t*s[6],
+            y:u*u*u*s[1]+3*u*u*t*s[3]+3*u*t*t*s[5]+t*t*t*s[7]};
+  }};
+  pathSamples.set(d,sp);return sp;
+}
+function stardust(g,d,rand,glint,title=false){
+  const path=samplePath(d),l=path.length,line=new Path2D(d);
+  for(const [w,a] of [[19,.022],[9,.050],[2,.205]]){
+    g.strokeStyle="#ffb479";g.lineWidth=w;g.globalAlpha=a;g.stroke(line)
+  }
+  for(let i=0;i<l;i+=title?.247:.29){
+    const p=path.at(i),size=rand();
+    const flow=noise(p.x*.07,p.y*.065),spread=1.38+rand()**3.8*(10+flow*6);
+    g.globalAlpha=clamp((.31+rand()*.68)*(.67+.66*flow));
+    point(g,p.x+(rand()+rand()-1)*spread,p.y+(rand()+rand()-1)*spread,.2+size**3*(title?1.32:1.04),grainColors[Math.floor(rand()*5)]);
+    if(rand()<.0055)glint(p.x,p.y,5+rand()*5);
+    if(rand()<.52){
+      const offset=rand()**1.5*56+4;
+      const x=p.x+(rand()-.5)*offset,y=p.y+(rand()-.5)*offset;
+      g.globalAlpha=rand()*.54*(1-offset/92);
+      if(rand()<.075)starLight(g,x,y,rand()*8+3,rand()<.5?1:3);
+      else point(g,x,y,.25+rand()*.84,rand()<.32?"#c3dfff":grainColors[1])
+    }
+  }
+}
+
+// Le tracé est indépendant du format de l’écran. On le mesure une seule fois.
+let arcSamples;
+function alongHeart(t){
+  if(!arcSamples){
+    const len=threadCore.getTotalLength();
+    arcSamples=Array.from({length:513},(_,i)=>threadCore.getPointAtLength(i*len/512))
+  }
+  const pos=t*512,i=Math.floor(pos),k=pos-i,a=arcSamples[i],b=arcSamples[i+1];
+  return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}
+}
+function paintDust(){
+  const g=fit(dust,1000,1000,Math.min(1.75,Math.max(1,S*D/1000))),rand=randomStream(1208);
+  const gold=grainColors;
+  letterStars=[];
+  g.globalCompositeOperation="lighter";
+  // Élargir le fil par endroits et le laisser se dissoudre entre deux étoiles.
+  const haze=randomStream(421);
+  for(let i=0;i<3950;i++){
+    const p=alongHeart(haze());
+    const f=grainField(W/2+S*(p.x/1000-.5),topY+S*p.y/1000);
+    const r=(2.7+haze()**3*65)*(.58+f);
+    const x=p.x+(haze()-.5)*r,y=p.y+(haze()-.5)*r;
+    g.globalAlpha=clamp((.13+.85*haze())*(.34+f)*(1-clamp(r/120)));
+    if(haze()<.042)starLight(g,x,y,3+haze()**2*8,haze()<.25?1:3);
+    else point(g,x,y,.28+haze()**2*1.05,i%5?gold[i%5]:"#b5d8ff")
+  }
+  for(const [i,m] of MONTHS.concat(FUTURE).entries()){
+    const color=spectra[heartLight[i][0]].join(",");
+    g.globalAlpha=1;
+    light(g,m.x,m.y,96+58*haze(),color,.20);
+    scatter(g,m.x,m.y,75+65*haze(),haze,i===13?.78:.29)
+  }
+  // Diffusion autour des lettres, au-delà des limites de la plume.
+  for(let i=0;i<32;i++){
+    const x=300+haze()*402,y=500-.09*(x-500)+(haze()-.5)*60;
+    light(g,x,y,58+haze()*76,i%4?"249,175,114":"139,187,255",.041);
+    scatter(g,x,y,55+44*haze(),haze,.48)
+  }
+  g.save();g.translate(500,497);g.rotate(-.07);g.scale(1.13,1.13);g.translate(-192,-52);
+  function glint(x,y,r){
+    g.globalAlpha=.97;starLight(g,x,y,r*1.54,3,2);
+    const p=new DOMPoint(x,y).matrixTransform(g.getTransform());
+    letterStars.push({x:p.x/dust.width,y:p.y/dust.height,r,phase:rand()*TAU})
+  }
+  for(const d of writing)stardust(g,d,rand,glint);
+  glint(49,16,12);glint(237,15,12);glint(161,7,6);glint(7,108,8);glint(379,47,9);
+  g.restore()
 }
 function resize(){
-  var nw=window.innerWidth, nh=window.innerHeight;
-  DPR=Math.min(window.devicePixelRatio||1,CIEL.dprMax);
-  var rebuild=nw!==W||Math.abs(nh-H)>120; /* la barre d'adresse mobile ne régénère pas le ciel */
-  W=nw; H=nh; canvas.width=W*DPR; canvas.height=H*DPR;
-  mid.width=Math.ceil(W/5); mid.height=Math.ceil(H/5);
-  soft.width=Math.ceil(W/16); soft.height=Math.ceil(H/16);
-  if(rebuild) buildSky();
-}
-window.addEventListener("resize",resize); resize();
-
-/* fil de lumière et 13 étoiles des mois */
-function drawHeart(t,dt){
-  if(!threadCore) return;
-  conA+=(($("stage").classList.contains("on")&&!travelling?1:0)-conA)*Math.min(1,dt/(travelling?260:420));
-  if(conA<.01) return;
-  var b=heartSvg.getBoundingClientRect(), k=Math.min(b.width/1000,b.height/940);
-  var ox=b.left+(b.width-1000*k)/2, oy=b.top+(b.height-940*k)/2, j;
-  var len=threadCore.getTotalLength();
-  if(!trace.length) for(j=0;j<=360;j++) trace.push(threadCore.getPointAtLength(len*j/360));
-  /* l'avancée du fil suit la transition réglée dans lightConstellation() */
-  var off=parseFloat(getComputedStyle(threadCore).strokeDashoffset)||0;
-  var n=Math.round(360*Math.max(0,Math.min(1,1-off/len)));
-  ctx.lineCap=ctx.lineJoin="round";
-  if(n>0){
-    ctx.beginPath(); ctx.moveTo(ox+trace[0].x*k,oy+trace[0].y*k);
-    for(j=1;j<=n;j++) ctx.lineTo(ox+trace[j].x*k,oy+trace[j].y*k);
-    [[13,.045],[6.5,.1],[3,.2],[1.2,.85]].forEach(function(w){ ctx.strokeStyle="rgba(255,222,170,"+(w[1]*conA)+")"; ctx.lineWidth=w[0]; ctx.stroke(); });
-    if(n<360){ ctx.globalAlpha=conA; ctx.drawImage(SPR[5],ox+trace[n].x*k-24,oy+trace[n].y*k-24,48,48); ctx.globalAlpha=1; }
-  }
-  var sz=Math.max(.75,Math.min(1.3,k*1.7));
-  MONTHS.forEach(function(m,i){
-    var g=starEls[i], e=fx[i]||(fx[i]={p:0,l:0,hit:0});
-    e.p+=((g.classList.contains("present")?1:0)-e.p)*Math.min(1,dt/700);
-    e.l+=((g.classList.contains("lit")?1:0)-e.l)*Math.min(1,dt/380);
-    e.hit=Math.max(0,e.hit-dt/650);
-    var tw=reduced?1:.9+.1*Math.sin(t*.0017*(1+(i%5)*.17)+i*2.1)*Math.sin(t*.0009+i);
-    var a=conA*e.p*(.86+.14*e.l)*tw*(m.pale?.52:1), x=ox+m.x*k, y=oy+m.y*k;
-    if(a<.01) return;
-    var h=(42+14*e.l+18*e.hit)*sz;
-    ctx.globalAlpha=a*.7; ctx.drawImage(SPR[1],x-h,y-h,h*2,h*2);
-    h=(17+4*e.l)*sz; ctx.globalAlpha=Math.min(1,a*1.2); ctx.drawImage(SPR[2],x-h,y-h,h*2,h*2);
-    ctx.globalAlpha=1; dot(ctx,x,y,(m.pale?2.1:3)*sz,"255,255,255",Math.min(1,a*1.25));
-    if(e.hit){ ctx.strokeStyle="rgba(255,226,180,"+e.hit*.6+")"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(x,y,8+(1-e.hit)*34,0,6.283); ctx.stroke(); }
+  W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);
+  D=Math.min(devicePixelRatio||1,2.25,Math.sqrt(3450000/(W*H)));
+  const portrait=W/H<1.09,compact=H<=550;
+  S=Math.min(W*.987,H*(portrait?.8:compact?.932:.935),1110);
+  topY=H*(portrait?.52:compact?.512:.528)-S*.5;
+  const root=document.documentElement.style;
+  root.setProperty("--side",S+"px");root.setProperty("--origin",topY+"px");
+  const width=Math.min(W*(portrait&&W/H>.68?.425:.78),H*(compact?.63:.6),676);
+  root.setProperty("--title-width",width+"px");
+  root.setProperty("--title-top",H*(compact?.006:.028)+"px");
+  root.setProperty("--label-size",clamp(S*.0235,Math.min(15.5,S*.04),21)*1.5*1000/S+"px");
+  root.setProperty("--wire",clamp(955/S,1.12,2.34)+"px");
+  fit(canvas,W+24,H+24,Math.min(D,1.65));ctx.translate(12,12);
+  // Dégager les libellés du tracé, sans toucher aux coordonnées des données.
+  const narrow=clamp((510-S)/180);
+  const shift=[0,-8,36+narrow*6,19,8,-3,0,2,-9,-27-15*narrow,-36-5*narrow,10,0,0];
+  MONTHS.concat(FUTURE).forEach((m,i)=>{
+    const radius=monthOptics(i).r*1000/S;
+    for(const img of monthImages[i]){
+      const r=radius*(img===monthImages[i][0]?1.7:1);
+      img.setAttribute("x",-r);img.setAttribute("y",-r);
+      img.setAttribute("width",2*r);img.setAttribute("height",2*r)
+    }
+    labelEls[i].setAttribute("x",m.lx+shift[i]);
+    const dy=i===9?27+narrow*18:(i===1||i===11)?-12-narrow*11:0;
+    labelEls[i].setAttribute("y",m.ly+dy)
   });
-}
-/* Voyage à la vitesse lumière : enveloppe de vitesse en trois temps.
-   Montée d'un coup (attack), plateau à pleine vitesse, puis longue
-   décélération dont la pente s'annule à l'arrivée : on se pose sur le
-   mois, ou sur la constellation au retour, sans aucun à-coup.
-   dir vaut 1 vers le mois, -1 pour le voyage inverse. Si un voyage
-   interrompt la queue du précédent, la montée repart de la vitesse
-   actuelle, sans saut. Réglages des durées dans travelToMonth() et
-   backToConstellation(). */
-function startWarp(dir,peak,attack,holdEnd,dur){
-  /* t0 calé sur la première frame dessinée, même horloge que le canvas */
-  warpAnim={t0:null,from:warp,to:dir*peak,attack:attack,holdEnd:holdEnd,dur:dur};
-}
-function updateWarp(t){
-  if(!warpAnim){ warp+=(warpTarget-warp)*.2; return; }
-  if(warpAnim.t0===null) warpAnim.t0=t;
-  var e=Math.max(0,t-warpAnim.t0), k;
-  if(e>=warpAnim.dur){ warp=0; warpAnim=null; }
-  else if(e<warpAnim.attack){ k=e/warpAnim.attack; warp=warpAnim.from+(warpAnim.to-warpAnim.from)*k*k; }
-  else if(e<warpAnim.holdEnd){ warp=warpAnim.to; }
-  else { k=(e-warpAnim.holdEnd)/(warpAnim.dur-warpAnim.holdEnd); warp=warpAnim.to*(1-k)*(1-k)*(1+.5*k); }
-}
-/* le champ de voyage : chaque étoile devient une ligne radiale qui
-   fonce vers les bords (ou converge vers le centre au retour),
-   queue vers le point de fuite, tête lumineuse vers l'extérieur.
-   Deux passes par groupe, halo teinté puis cœur blanc, aucun filtre. */
-function drawWarpStars(dt,cx,cy,env){
-  var i,b;
-  for(i=0;i<warpBuckets.length;i++) warpBuckets[i].length=0;
-  for(i=0;i<warpStars.length;i++){
-    var s=warpStars[i];
-    s.z-=warp*dt*CIEL.voyage;
-    if(s.z<.1) placeWarp(s,rnd(.92,1.05));
-    else if(s.z>1.12) placeWarp(s,rnd(.1,.28));
-    /* fondu à la naissance près du centre et à la sortie du champ,
-       dans les deux sens de voyage : rien n'apparaît d'un coup */
-    var a=s.a*Math.min(Math.max(0,Math.min(1,(1.1-s.z)/.28)),Math.max(0,Math.min(1,(s.z-.07)/.13)));
-    if(a<.05) continue;
-    var q=Math.max(.07,s.z+warp*CIEL.trainee);
-    var x1=cx+s.x/q, y1=cy+s.y/q, x2=cx+s.x/s.z, y2=cy+s.y/s.z;
-    if((x1<-70&&x2<-70)||(x1>W+70&&x2>W+70)||(y1<-70&&y2<-70)||(y1>H+70&&y2>H+70)) continue;
-    var wc=s.wc+(s.z<.3&&s.wc<2?1:0);
-    b=warpBuckets[s.col*6+wc*2+(a>.62?1:0)];
-    b.push(x1,y1,x2,y2);
+  paintSpace();drawMap();paintDust();
+  // Le halo du titre s’étend dans le ciel bien au-delà des bords des lettres.
+  const mist=$("links").getContext("2d"),drift=randomStream(903);
+  const titleY=H*(compact?.006:.028)+width*.073;
+  mist.save();mist.globalCompositeOperation="lighter";
+  for(let i=0;i<32;i++){
+    const x=W/2+(drift()-.5)*width*1.14,y=titleY+(drift()-.5)*width*.068;
+    const r=width*(.08+drift()*.126);
+    light(mist,x,y,r,i%3?"255,185,121":"143,187,255",.024+drift()*.03);
+    mist.globalAlpha=.6;
+    scatter(mist,x,y,r*.76,drift,.5);mist.globalAlpha=1
   }
-  var widths=[1,1.7,2.6], grow=.85+.35*env, alpha=Math.pow(env,.75);
-  ctx.lineCap="round";
-  for(var col=0;col<7;col++) for(var wci=0;wci<3;wci++) for(var ac=0;ac<2;ac++){
-    b=warpBuckets[col*6+wci*2+ac];
-    if(!b.length) continue;
-    var w=widths[wci]*grow;
-    ctx.strokeStyle="rgba("+TINTS[col]+",1)"; ctx.lineWidth=w;
-    ctx.globalAlpha=alpha*(ac?.8:.4);
-    ctx.beginPath();
-    for(i=0;i<b.length;i+=4){ ctx.moveTo(b[i],b[i+1]); ctx.lineTo(b[i+2],b[i+3]); }
-    ctx.stroke();
-    ctx.strokeStyle="rgba(255,255,255,1)"; ctx.lineWidth=Math.max(.55,w*.42);
-    ctx.globalAlpha=alpha*(ac?.95:.5);
-    ctx.beginPath();
-    for(i=0;i<b.length;i+=4){ ctx.moveTo(b[i],b[i+1]); ctx.lineTo(b[i+2],b[i+3]); }
-    ctx.stroke();
-  }
-  ctx.globalAlpha=1;
+  mist.restore();
+  if(!titleCanvas.dataset.ready){paintTitle();titleCanvas.dataset.ready="1"}
+  if(opening)prepareFocus();
+  if(skyRunning)wake()
 }
-function drawSky(t){
-  if(!skyRunning) return;
-  requestAnimationFrame(drawSky);
-  var dt=Math.min(100,t-lastT||16); lastT=t;
-  updateWarp(t);
-  var env=Math.min(1,Math.abs(warp));
-  parX+=(parTX-parX)*Math.min(1,dt/600); parY+=(parTY-parY)*Math.min(1,dt/600);
-  var P=CIEL.parallaxe, zoom=1+env*.2, cx=W/2, cy=H/2;
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.save(); ctx.translate(cx,cy); ctx.scale(zoom,zoom);
-  /* le fond s'assombrit pendant le saut pour laisser les lignes
-     lumineuses dominer, puis revient en douceur à l'atterrissage */
-  ctx.globalAlpha=1-env*.5;
-  ctx.drawImage(far,-cx-30-parX*P*.3,-cy-30-parY*P*.3,W+60,H+60);
-  ctx.globalAlpha=Math.max(0,1-env*1.4);
-  if(ctx.globalAlpha>.02) ctx.drawImage(near,-cx-30-parX*P*.7,-cy-30-parY*P*.7,W+60,H+60);
-  ctx.restore(); ctx.globalAlpha=1;
-  ctx.globalCompositeOperation="lighter";
-  for(var i=0;i<live.length;i++){
-    var s=live[i];
-    if(Math.abs(warp)>.005){ s.z-=warp*dt*CIEL.voyage; if(s.z<.12) place(s,rnd(.92,1.02)); else if(s.z>1.15) place(s,rnd(.14,.3)); }
-    var ox=-parX*P*.5/s.z, oy=-parY*P*.5/s.z, x=cx+s.x/s.z+ox, y=cy+s.y/s.z+oy;
-    var tw=reduced?1:1-CIEL.scintillement*(1+Math.sin(t*.0013*s.sp+s.ph)*Math.sin(t*.0005*s.sp+s.ph*1.7));
-    var a=s.a*tw, r=s.r;
-    if(env>.03){
-      /* les étoiles du ciel au repos s'étirent elles aussi, et
-         renaissent en fondu près du centre plutôt que d'un coup */
-      var fade=warp>0?Math.max(0,Math.min(1,(1.08-s.z)/.22))
-        :Math.min(Math.max(0,Math.min(1,(s.z-.1)/.18)),Math.max(0,Math.min(1,(1.18-s.z)/.25)));
-      a*=1-env+env*fade;
-      var q=Math.max(.07,s.z+warp*CIEL.trainee);
-      var tx=cx+s.x/q+ox, ty=cy+s.y/q+oy;
-      if(!((tx<-70&&x<-70)||(tx>W+70&&x>W+70)||(ty<-70&&y<-70)||(ty>H+70&&y>H+70))){
-        ctx.strokeStyle="rgba("+TINTS[s.col]+","+(a*(.3+.7*env)).toFixed(3)+")";
-        ctx.lineWidth=Math.min(3.1,.65+r*.09/Math.max(.18,s.z));
-        ctx.lineCap="round";
-        ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(x,y); ctx.stroke();
+let resTimer;
+window.addEventListener("resize",()=>{clearTimeout(resTimer);resTimer=setTimeout(resize,105)});
+function aim(x,y){if(!reduced&&!opening&&skyRunning){targetX=clamp(x,-1,1);targetY=clamp(y,-1,1)}}
+window.addEventListener("pointermove",e=>aim(2*e.clientX/W-1,2*e.clientY/H-1),{passive:true});
+window.addEventListener("deviceorientation",e=>{if(e.gamma!=null)aim(e.gamma/28,(e.beta-45)/28)},{passive:true});
+function meteor(t,pair){
+  const dir=Math.random()>.45?1:-1,ang=.26+Math.random()*.49;
+  const L=clamp(W*(.27+Math.random()*.21),180,690);
+  const m={x:W*(dir===1?.02+.54*Math.random():.98-.54*Math.random()),y:H*(Math.random()*.51-.06),
+    dx:Math.cos(ang)*dir*L,dy:Math.sin(ang)*L,t,life:930+Math.random()*490};
+  meteors.push(m);
+  if(pair)meteors.push({...m,x:m.x+dir*W*.13,y:m.y-H*.08,life:m.life*.86,t:t+205})
+}
+function shootingStars(t){
+  if(t>nextMeteor){
+    meteor(t,Math.random()<.22);nextMeteor=t+3000+Math.random()*4000
+  }
+  for(let i=meteors.length-1;i>=0;i--){
+    const m=meteors[i],q=(t-m.t)/m.life;
+    if(q<0)continue;
+    if(q>=1){meteors.splice(i,1);continue}
+    const x=m.x+q*m.dx,y=m.y+q*m.dy,f=Math.min(q,.42)*(1-.55*q),a=x-m.dx*f,b=y-m.dy*f;
+    ctx.globalAlpha=Math.sin(q*Math.PI)**.8;
+    const gr=ctx.createLinearGradient(a,b,x,y);
+    gr.addColorStop(0,"#7abaff00");gr.addColorStop(.63,"#b2d8ff7e");gr.addColorStop(1,"#fff8df");
+    ctx.strokeStyle=gr;ctx.lineWidth=1.27;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x,y);ctx.stroke();
+    spark(ctx,x,y,17,1);ctx.globalAlpha*=.18;ctx.lineWidth=4;ctx.stroke()
+  }
+}
+function wake(){if(!frame&&!document.hidden)frame=requestAnimationFrame(render)}
+function startSky(){
+  if(!W)resize();
+  skyRunning=true;lastT=0;nextMeteor=performance.now()+1650;wake()
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){cancelAnimationFrame(frame);frame=0}
+  else if(skyRunning){lastT=0;wake()}
+});
+function render(t){
+  frame=0;if(!skyRunning)return;
+  const dt=lastT?Math.min(70,t-lastT):16;lastT=t;
+  ctx.clearRect(-12,-12,W+24,H+24);
+  if(opening)focusEyes(t);
+  const k=1-Math.exp(-dt/430);
+  parX+=(targetX-parX)*k;parY+=(targetY-parY)*k;
+  // Tous les astres se déplacent du même angle, y compris les zones de clic.
+  if(!reduced)$("firmament").style.transform="translate3d("+(-parX*5)+"px,"+(-parY*5)+"px,0)";
+  if(flight&&lastT&&dt>32&&t-flight.t>80){
+    // Réduire la densité graduellement si le rendu prend du retard.
+    flight.quality=Math.max(.56,flight.quality-.027)
+  }
+  const level=flight?fly(t):0;
+  if(level<.96){
+    ctx.globalCompositeOperation='lighter';
+    for(const s of live){
+      const a=s.phase+t*.0015*s.speed;
+      ctx.globalAlpha=(1-level)*(reduced?.75:.62+.34*Math.sin(a)*Math.cos(a*.43));
+      starLight(ctx,s.x,s.y,s.r*1.39,s.col,s.r>10.5?1:0)
+    }
+    if(!inMonth&&!flight&&!opening&&!reduced){
+      for(const s of twinkles){
+        ctx.globalAlpha=.144+.13*Math.sin(s.phase+t*.00158);
+        starLight(ctx,s.x,s.y,s.r*1.19,s.col,s.beam)
       }
+      if(dust.classList.contains("show")){
+        for(const s of letterStars){
+          ctx.globalAlpha=(.5+.5*Math.sin(s.phase+t*.0025))**4*.88;
+          starLight(ctx,W/2+S*(s.x-.5),topY+S*s.y,s.r*S*.0025,3,2)
+        }
+      }
+      shootingStars(t)
     }
-    if(x<-40||x>W+40||y<-40||y>H+40) continue;
-    /* le halo rond s'efface pendant le saut : l'étoile est devenue ligne */
-    ctx.globalAlpha=a*(1-.72*env); ctx.drawImage(SPR[s.col],x-r,y-r,r*2,r*2); ctx.globalAlpha=1;
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
   }
-  if(env>.02) drawWarpStars(dt,cx,cy,env);
-  if(!shooting&&!reduced&&Math.abs(warp)<.05&&Math.random()<CIEL.filantes) shooting={x:W*rnd(.1,.7),y:H*rnd(0,.3),vx:rnd(7,11),vy:rnd(3,5),life:1};
-  if(shooting){
-    var h=shooting; h.x+=h.vx*dt/16; h.y+=h.vy*dt/16; h.life-=dt/900;
-    if(h.life<=0) shooting=null; else {
-      var gr=ctx.createLinearGradient(h.x,h.y,h.x-h.vx*14,h.y-h.vy*14);
-      gr.addColorStop(0,"rgba(255,250,235,"+Math.sin(h.life*3.14)*.8+")"); gr.addColorStop(1,"rgba(255,250,235,0)");
-      ctx.strokeStyle=gr; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(h.x,h.y); ctx.lineTo(h.x-h.vx*14,h.y-h.vy*14); ctx.stroke();
-    }
-  }
-  ctx.globalCompositeOperation="source-over";
-  drawHeart(t,dt);
-  if(softOn&&(++tick&1)){
-    var m=mid.getContext("2d"), so=soft.getContext("2d");
-    [1,.45].forEach(function(al,n){
-      m.globalCompositeOperation=so.globalCompositeOperation=n?"lighter":"source-over";
-      m.globalAlpha=so.globalAlpha=al;
-      m.drawImage(canvas,0,0,mid.width,mid.height); so.drawImage(mid,0,0,soft.width,soft.height);
-    });
-  }
+  if(!reduced||flight||opening)wake()
 }
-function startSky(){ if(skyRunning) return; skyRunning=true; lastT=0; requestAnimationFrame(drawSky); }
-/* parallaxe : souris, glisser du doigt, inclinaison (sans demander d'autorisation sur iOS) */
-function tilt(x,y){ if(reduced) return; parTX=Math.max(-1,Math.min(1,x)); parTY=Math.max(-1,Math.min(1,y)); }
-window.addEventListener("pointermove",function(e){ tilt((e.clientX/W-.5)*2,(e.clientY/H-.5)*2); });
-window.addEventListener("deviceorientation",function(e){ if(e.gamma!=null) tilt(e.gamma/25,(e.beta-45)/25); });
+/* Trois plans optiques intermédiaires. Le flou et les disques de défocalisation
+   sont préparés une seule fois. Seuls leurs mélanges changent à chaque image. */
+const focusPlanes=[$("sky-soft"),$("sky-mid"),$("veil")];
+function prepareFocus(){
+  const ref=surface(W,H),g=ref.getContext("2d");
+  g.drawImage(space,-12,-12,W+24,H+24);g.drawImage(map,0,0,W,H);
+  for(const s of live)starLight(g,s.x,s.y,s.r*1.39,s.col);
+  // Les étoiles du cœur projettent elles aussi un disque dans chaque plan flou.
+  const seeds=MONTHS.concat(FUTURE).map((m,i)=>({
+    x:W/2+(m.x-500)*S/1000,y:topY+m.y*S/1000,
+    ...monthOptics(i)
+  }));
+  for(const s of seeds)starLight(g,s.x,s.y,s.r,s.col,s.beam);
+  focusPlanes.forEach((c,i)=>{
+    const ratio=[.2,.38,.76][i],r=[21,7.5,2.1][i];
+    const b=fit(c,W,H,ratio);
+    b.fillStyle='#080e27';b.fillRect(0,0,W,H);
+    b.filter='blur('+r*ratio+'px)';b.drawImage(ref,-r*.25,-r*.25,W+r*.5,H+r*.5);b.filter='none';
+    b.globalCompositeOperation="lighter";
+    for(const s of live.concat(twinkles,seeds)){
+      if(s.r<8)continue;
+      let d=(r*.87+1)*(Math.min(s.r,24)/17+.37);
+      b.globalAlpha=clamp(s.r/18)*[.13,.21,.23][i];
+      point(b,s.x,s.y,d,'rgb('+spectra[s.col].join()+')');light(b,s.x,s.y,2.2*d,spectra[s.col].join(),.7)
+    }
+  })
+}
+function releaseFocus(){
+  opening=0;$("lids").classList.remove("on");
+  for(const c of focusPlanes){c.style.opacity=0;c.width=c.height=1}
+  $("sky-wrap").style.transform="";$("sky-wrap").style.opacity=""
+}
+function focusEyes(t){
+  const u=clamp((t-opening)/4650);
+  // Premier regard, battement incomplet, puis ouverture plus ample.
+  const blink=ramp(.15,.239,u)*(1-ramp(.24,.43,u));
+  const open=.36*ramp(0,.176,u)-.312*ramp(.157,.244,u)+.96*(1-(1-clamp((u-.239)/.76))**3.25);
+  $("lid-top").style.transform='translate3d(0,'+(4-open*81)+'%,0)';
+  $("lid-bottom").style.transform='translate3d(0,'+(-4+open*80)+'%,0)';
+  $("sky-wrap").style.opacity=.56+.44*ramp(.03,.61,u)-.19*blink;
+  $("sky-wrap").style.transform='scale('+(1+.049*(1-ramp(0,.89,u))+.009*blink)+')';
+  const f=.28*ramp(.02,.2,u)-.17*blink+.72*ramp(.28,.92,u);
+  focusPlanes.forEach((c,i)=>c.style.opacity=1-ramp(i*.28,.43+i*.28,f));
+  if(u>=1){releaseFocus();showConstellation(false);nextMeteor=t+1200}
+}
+/* Voyage en perspective. Chaque étoile a une position transversale et une
+   profondeur. On projette aux deux instants de l'exposition pour obtenir
+   la longueur de sa traînée, quel que soit le taux de rafraîchissement. */
+const streaks=['112,164,255','176,226,255','235,246,255','255,206,161'].map(c=>{
+  const s=surface(192,24),g=s.getContext("2d");
+  const paint=(width,alpha,head)=>{
+    const grad=g.createLinearGradient(0,0,192,0);
+    for(const [x,a] of [[0,0],[.26,.15],[.77,.7],[.968,1],[1,.05]])
+      grad.addColorStop(x,'rgba('+(head&&x>.9?'251,254,255':c)+','+a*alpha+')');
+    g.fillStyle=grad;g.beginPath();g.moveTo(0,12);g.lineTo(187,12-width);g.lineTo(192,12);g.lineTo(187,12+width);g.fill()
+  };
+  paint(12,.07);paint(6,.22);paint(2.35,.86);paint(1.13,1,true);return s
+});
+const warpRand=randomStream(417);
+const field=Array.from({length:2100},(_,i)=>{
+  let a=warpRand()*TAU;
+  return {x:Math.cos(a),y:Math.sin(a),z:warpRand(),r:.013+.39*warpRand()**1.8,
+    size:.18+warpRand()**3*.89,col:[0,1,1,2,2,2,0,3,1,2,2][i%11]}
+});
+let tunnel=null;
+function tunnelTexture(){
+  const c=surface(600,600),g=c.getContext("2d"),im=g.createImageData(600,600),p=im.data;
+  for(let i=0,k=0;i<600;i++)for(let j=0;j<600;j++,k+=4){
+    const x=(j-300)/300,y=(i-300)/300,r=Math.hypot(x,y);
+    if(r>1||r<.008)continue;
+    const a=Math.atan2(y,x)+.09*r,dx=Math.cos(a),dy=Math.sin(a);
+    const v=fbm(dx*5+4*r,dy*5-3*r,5),rays=fbm(55*dx,55*dy,3);
+    const f=clamp(v**2*1.1+rays**3)*ramp(.008,.15,r)*(1-ramp(.32,1,r));
+    p[k]=56*f;p[k+1]=132*f;p[k+2]=255*f;p[k+3]=255
+  }
+  g.putImageData(im,0,0);return c
+}
+function startWarp(dir){
+  meteors=[];const m=MONTHS[selected]||FUTURE;
+  flight={dir,quality:1,x:(m.x-500)/1000,y:m.y,t:performance.now(),duration:dir===1?1840:1500,switched:false};
+  wake()
+}
+function fly(t){
+  const f=flight,back=f.dir<0,p=clamp((t-f.t)/f.duration);
+  const attack=.155,u=clamp(p/attack);
+  const a=1-(1-u)**3,brake=1-ramp(.54,.975,p),speed=a*brake,fade=a*(1-ramp(.57,.98,p));
+  // Distance cohérente avec l'accélération immédiate et le freinage progressif.
+  function integral(x){return x<0?0:x>1?x-.5:x**3*(1-.5*x)}
+  const distance=attack*(1.5*u*u-u**3+.25*u**4)+Math.max(0,p-attack);
+  const travel=2.86*(distance-.435*integral((p-.54)/.435));
+  const weight=back?ramp(.57,.98,p):1-ramp(0,.32,p);
+  const cx=W*.5+S*f.x*weight,cy=H*.5+(topY+S*f.y-H*.5)*weight;
+  const M=Math.hypot(W,H)*.65;
+  const g=ctx;
+  g.save();g.fillStyle='rgba(0,4,19,'+fade*.94+')';g.fillRect(-12,-12,W+24,H+24);
+  g.globalCompositeOperation="lighter";g.translate(cx,cy);
+  if(tunnel&&speed>.01){
+    for(let i=0;i<3;i++){
+      const z=(3+(back?-travel:travel)*.88+i/3)%1;
+      const r=M*(.35+z*2.35);
+      g.save();g.rotate(i*2.094+travel*.04*f.dir);g.globalAlpha=Math.sin(z*Math.PI)*speed*.64;
+      g.drawImage(tunnel,-r,-r,r*2,r*2);g.restore()
+    }
+  }
+  const total=clamp(Math.round(W*H/530),850,field.length)*(.15+.85*a);
+  for(let i=0;i<total*f.quality;i++){
+    const s=field[i],z=(3+s.z-f.dir*travel)%1;
+    const d=M*s.r/(z+.035),tail=M*s.r/(z+.035+.245*speed),length=Math.max(1.5,d-tail);
+    if(tail>M*1.75||d<1)continue;
+    let alpha=ramp(0,.055,z)*(1-ramp(.81,1,z))*fade*(.21+.95*s.size);
+    const width=clamp((1.3+2.6*d/M)*s.size,.42,4.6)*(1+.4*speed);
+    g.globalAlpha=Math.min(1,alpha);
+    g.setTransform(canvas.width/(W+24)*s.x,canvas.height/(H+24)*s.y,-canvas.width/(W+24)*s.y,canvas.height/(H+24)*s.x,canvas.width/(W+24)*(cx+12),canvas.height/(H+24)*(cy+12));
+    if(back)g.scale(-1,1);
+    g.drawImage(streaks[s.col],back?-d:tail,-width*3,length,width*6)
+  }
+  g.restore();g.save();g.globalCompositeOperation="lighter";
+  const pulse=Math.sin(Math.PI*ramp(.575,.83,p))**2;
+  const takeoff=(.43+.57*ramp(0,.06,p))*(1-ramp(.06,.236,p));
+  light(g,cx,cy,M*(.3+.6*speed),"70,142,255",speed*.61);
+  light(g,cx,cy,M*(.15+pulse*.74),"197,226,255",pulse*.78+speed*.5);
+  light(g,cx,cy,M*(.058+takeoff*.33),"252,228,190",takeoff*.94);
+  if(takeoff>.01||pulse>.01){
+    g.globalAlpha=Math.max(takeoff,pulse);spark(g,cx,cy,(.05+pulse*.12)*M,1,true);
+    g.translate(cx,cy);g.scale(1,.018);light(g,0,0,M*.64,"192,229,255",.84)
+  }
+  g.restore();
+  // Le premier rendu du vol précède le chargement du lecteur et des collages.
+  if(!back&&!destinationReady&&p>.18)prepareDestination();
+  if(!f.switched&&p>.685){f.switched=true;arrive(back)}
+  if(p>=1){flight=null;finishTravel(back);nextMeteor=t+1630}
+  return fade
+}
 
 /* ================= constellation ================= */
-/* CONTENU DES MOIS : exactement celui de la V1.
-   x,y : etoile ; lx,ly : nom (repere 1000x940), decembre 2026 pale.
+/* CONTENU DES MOIS : exactement celui du site actuel.
+   x,y : etoile ; lx,ly : nom (repere 1000x1000), decembre 2026 pale.
    musique : {src, titre, artiste, dur} (duree affichee avant chargement).
    items, dans l'ordre, trois sortes melangeables :
      {src,w,h,alt,caption}        photo seule centree, legende dessous
      {collage:[...],variant,captionTop}  photos superposees (variante =
        positions de la V1), legende sous le collage ; sans captionTop,
        pas de legende (juillet)
-     {text}                       souvenir ecrit, sans photo (fevrier)
-   Decembre 2026 : items vide pour l'instant, page en attente. */
+     {text}                       souvenir ecrit, sans photo
+     {text,story:true}            paragraphe de la petite histoire du
+                                  mois, alterne avec les images
+   Decembre 2026 : items vide pour l'instant, page en attente,
+   Last Christmas deja en place. */
 var MONTHS = [
   {
     "name": "décembre 2025",
@@ -902,11 +1508,19 @@ var MONTHS = [
     },
     "items": [
       {
+        "text": "c'était le moment où on a commencé à beaucoup se parler, je te trouvais déjà super cool mais, il faut le dire en partie grâce à ton football, j'ai commencé à avoir un petit crush sur toi. Tu n'étais pas juste belle, tu n'avais pas juste les plus beaux yeux du monde ou le plus mignons des sourires. J'appréciais chaque interaction qu'on avait ensemble, chaque échange au badminton, chaque regard en cours d'anglais, chaque petit rire discret en cours de philo. Cette dernière semaine passée avec toi avant les vacances restera toujours un magnifique souvenir pour moi. Et puis le vendredi soir, comme je souhaitais que cela continue et que je refusais de m'éloigner de toi, je t'ai invité.",
+        "story": true
+      },
+      {
         "src": "assets/decembre-2025-1.webp",
         "w": 945,
         "h": 2048,
         "alt": "Capture de la conversation où il lui demande de se voir pendant les vacances, pour un premier rendez-vous",
         "caption": "Le moment où tout a commencé"
+      },
+      {
+        "text": "On s'est dit qu'on irait à la patinoire. Nous parlions jusqu'à tard le soir. Je n'avais jamais fait ça auparavant. Tu te confiais à moi comme si on se connaissait depuis toujours.",
+        "story": true
       },
       {
         "src": "assets/decembre-2025-2.webp",
@@ -916,11 +1530,19 @@ var MONTHS = [
         "caption": "Tu me parlais de tes rêves et de tes souvenirs. La conversation où je me suis dit que j'avais envie de vivre ces rêves-là avec toi"
       },
       {
+        "text": "On s'envoyait des photos plus bêtes les unes que les autres",
+        "story": true
+      },
+      {
         "src": "assets/decembre-2025-3.webp",
         "w": 1152,
         "h": 2048,
         "alt": "Selfie déformé de lui avec un bonnet rouge, légendé « Ce mec t'aborde dans la rue tu réagis comment »",
         "caption": "le premier compliment que tu m'as fait, j'ai des jolies cils apparemment mdrrr"
+      },
+      {
+        "text": "Après on s'est vu à la patinoire. On était un peu gêné, c'était notre premier date. On savait qu'on se verrait pour le Nouvel An et je l'attendais avec une telle impatience. Puis il est arrivé, on se rapprochait un peu, quelques contacts, quelques discussions. Je mourai de stress mais qu'est-ce que j'aimais cette sensation. L'heure de minuit approchait de plus en plus, le décompte est arrivé, je t'avais sous mon bras. Tout le monde criait dansait chantait, décembre venait de se terminer.",
+        "story": true
       }
     ]
   },
@@ -938,6 +1560,10 @@ var MONTHS = [
       "dur": 237
     },
     "items": [
+      {
+        "text": "Où en étais-je ? Ah oui, la nouvelle année, 2026. On s'est détaché l'un de l'autre, et on est allé souhaiter nos meilleurs vœux à tout le monde. Je tremblais, de stress, peut-être même de peur. Je ne voulais rien regretter, il fallait que j'agisse, je désirais t'embrasser de tout mon cœur, mais j'en étais incapable. Tu t'es approchée de moi, mais on ne s'est rien dit, pas de bonne année, on savait qu'il manquait quelque chose. Alors je t'ai dit que j'allais te faire ma déclaration, sans même prévoir cette dernière. Tu m'as regardé droit dans les yeux, avec un petit sourire. Mon cœur battait à mille à l'heure, je me demande comment toi-même tu ne l'as pas entendu. Nous nous sommes rapprochés, tu as posé ta main sur ma joue, et c'est arrivé, nous nous sommes embrassés. Le temps s'était arrêté, les gens autour avaient disparu, il ne restait plus que toi et moi. Nous nous sommes pris dans les bras, puis, comme tes lèvres me manquaient déjà, nous avons repris notre baiser. J'espère avoir pu te faire revivre ce moment, de la même manière que je le revis en écrivant ces lignes. Notre relation venait de commencer.",
+        "story": true
+      },
       {
         "collage": [
           {
@@ -1047,6 +1673,10 @@ var MONTHS = [
     },
     "items": [
       {
+        "text": "Ce mois gardera toujours une place dans mon cœur. Nous apprenions à vivre comme un couple, et ce n'était pas toujours évident. Nous étions un peu gênés au lycée, et ne savions pas toujours quoi se dire quand je te raccompagnais chez toi après les cours. J'ai appris à connaître ton groupe d'amis, nous mangions de temps en temps ensemble. Je venais souvent te voir le soir, en écoutant Mwaka Moon dans la voiture sur le trajet de nuit. Chez toi, une chanson revenait souvent, Hotel California, je l'associais tellement à ces moments avec toi. Je voyais notre gêne disparaître peu à peu et, parallèlement nos sentiments grandissaient. Jusqu'à ce qu'un soir, chez Emma, nous nous sommes dit notre premier... je t'aime",
+        "story": true
+      },
+      {
         "collage": [
           {
             "src": "assets/fevrier-2026-1.webp",
@@ -1068,9 +1698,6 @@ var MONTHS = [
           }
         ],
         "variant": "3"
-      },
-      {
-        "text": "Ce mois est hyper important pour moi. Je me suis intégré dans ton groupe d'amies, j'ai passé la Saint-Valentin avec toi, et j'ai appris à te connaître. C'est aussi le mois où on s'est dit je t'aime pour la première fois."
       }
     ]
   },
@@ -1295,7 +1922,7 @@ var MONTHS = [
     "x": 500,
     "y": 845,
     "lx": 500,
-    "ly": 912,
+    "ly": 902,
     "color": "#ffe29a",
     "musique": {
       "src": "assets/juin-2026-musique.mp3",
@@ -2026,6 +2653,30 @@ var MONTHS = [
     "items": []
   }
 ];
+
+/* ================= la 14e étoile =================
+   Au creux du cœur, en haut au centre entre les deux décembres,
+   là où elle forme la courbure entre les deux lobes. Visible
+   dès le début, « futur » écrit dessous en manuscrit, à
+   l'intérieur du cœur ; la phrase complète reste le titre de
+   sa page dédiée.
+   - message : le texte de Manek, paragraphes séparés par une
+     ligne vide ; ils se dévoilent un à un sur la page. Encore
+     vide : la page montre un texte d'attente discret.
+   - musique : sa chanson préférée, Purple Rain de Prince,
+     branchée sur le vinyle lune comme les musiques des mois. */
+var FUTURE = {
+  phrase: "je rêve de passer mon futur avec toi",
+  lignes: ["futur"],
+  x: 500, y: 292, lx: 500, ly: 364,
+  message: "",
+  musique: {
+    src: "assets/futur-musique.mp3",
+    titre: "Purple Rain",
+    artiste: "Prince",
+    dur: 245
+  }
+};
 var SVGNS = "http://www.w3.org/2000/svg";
 var heartSvg = $("heart");
 var starEls = [], labelEls = [], threadCore = null, threadGlow = null;
@@ -2039,6 +2690,8 @@ function smoothClosedPath(pts){
     var p3 = pts[(i + 2) % pts.length];
     var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
     var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+    if(i===6 || i===13){c1x=p1.x+(p2.x-p1.x)*.37;c1y=p1.y+(p2.y-p1.y)*.45}
+    if(i===5 || i===12){c2x=p2.x+(p1.x-p2.x)*.37;c2y=p2.y+(p1.y-p2.y)*.45}
     d += " C" + c1x.toFixed(1) + "," + c1y.toFixed(1) + " " +
          c2x.toFixed(1) + "," + c2y.toFixed(1) + " " + p2.x + "," + p2.y;
   }
@@ -2049,190 +2702,102 @@ function svgEl(tag, attrs){
   for (var k in attrs) el.setAttribute(k, attrs[k]);
   return el;
 }
+const monthImages=[];
 function buildConstellation(){
-  /* un seul halo blanc partagé par les 13 étoiles : lumineux au centre,
-     il décroît vite puis s'éteint en douceur, comme la lumière d'une
-     vraie étoile brillante. Construit en createElementNS, sans innerHTML
-     SVG, pour s'afficher dans tous les navigateurs, ordinateur compris. */
-  var defs = svgEl("defs", {});
-  var rg = svgEl("radialGradient", { id:"star-halo" });
-  [[0,.96],[8,.58],[22,.26],[48,.08],[100,0]].forEach(function(s){
-    rg.appendChild(svgEl("stop", {
-      offset:s[0] + "%", "stop-color":"#ffffff", "stop-opacity":s[1]
-    }));
-  });
-  defs.appendChild(rg);
-  /* halo doré du focus clavier : un anneau de lumière douce autour de
-     l'étoile, à la place du carré de focus du navigateur */
-  var fg = svgEl("radialGradient", { id:"star-focus" });
-  [[0,0],[42,.05],[66,.34],[84,.12],[100,0]].forEach(function(s){
-    fg.appendChild(svgEl("stop", {
-      offset:s[0] + "%", "stop-color":"#f3c98a", "stop-opacity":s[1]
-    }));
-  });
-  defs.appendChild(fg);
-  heartSvg.appendChild(defs);
-
-  var pathPts = MONTHS.map(function(m){ return { x:m.x, y:m.y }; });
-  pathPts.push({ x:500, y:292 }); // le creux du cœur, entre les deux décembres
-  var d = smoothClosedPath(pathPts);
-  threadGlow = document.createElementNS(SVGNS, "path");
-  threadGlow.setAttribute("d", d); threadGlow.setAttribute("class", "thread thread-glow");
-  heartSvg.appendChild(threadGlow);
-  threadCore = document.createElementNS(SVGNS, "path");
-  threadCore.setAttribute("d", d); threadCore.setAttribute("class", "thread thread-core");
-  heartSvg.appendChild(threadCore);
-
-  MONTHS.forEach(function(m, i){
-    var g = svgEl("g", {
-      "class":"star" + (m.pale ? " dim" : ""),
-      transform:"translate(" + m.x + "," + m.y + ")",
-      role:"button", tabindex:"0",
-      "aria-label": "Ouvrir " + m.name
-    });
-    /* le point lumineux : halo large et faible, halo serré plus lumineux,
-       noyau blanc net par-dessus. Décembre 2026, pas encore allumée, garde
-       la même étoile en beaucoup plus pâle, mais bien visible. */
-    var glow = svgEl("g", { "class":"glow" });
-    var haloOuter = svgEl("circle", {
-      "class":"halo-outer", r: m.pale ? 42 : 54,
-      fill:"url(#star-halo)",
-      style:"animation-delay:" + (-i * .53) + "s;animation-duration:" + (4.1 + (i % 5) * .47) + "s"
-    });
-    var haloInner = svgEl("circle", {
-      "class":"halo-inner", r: m.pale ? 17 : 22,
-      fill:"url(#star-halo)",
-      style:"animation-delay:" + (-i * .71 - .9) + "s;animation-duration:" + (3.3 + (i % 4) * .41) + "s"
-    });
-    var core = svgEl("circle", {
-      "class":"core", r: m.pale ? 4.5 : 5.9,
-      fill: m.pale ? "#e9eff8" : "#ffffff",
-      style:"animation-delay:" + (-i * .37) + "s;animation-duration:" + (2.9 + (i % 6) * .33) + "s"
-    });
-    if (m.pale){
-      haloOuter.setAttribute("fill-opacity", ".55");
-      haloInner.setAttribute("fill-opacity", ".55");
-      core.setAttribute("fill-opacity", ".75");
+  const defs=svgEl("defs",{});heartSvg.appendChild(defs);
+  function gradient(id,colors,linear=false){
+    const g=svgEl(linear?"linearGradient":"radialGradient",{id});
+    colors.forEach(([offset,color,a])=>g.appendChild(svgEl("stop",{offset,"stop-color":color,"stop-opacity":a})));
+    defs.appendChild(g)
+  }
+  gradient("thread-light",Array.from({length:43},(_,i)=>{
+    const x=i/42,cloud=noise(37*x,18.3);
+    return [x,cloud>.47?"#ffe2b3":"#ffd197",.28+.46*cloud]
+  }),true);
+  gradient("ring",[[0,"#ffe7c0",0],[.5,"#ffd890",.05],[.6,"#ffdb95",.95],[.649,"#ffdb95",.18],[1,"#ffdb95",0]]);
+  const stars=MONTHS.concat(FUTURE);
+  const d=smoothClosedPath(stars);
+  threadGlow=svgEl("path",{d,class:"thread thread-glow"});
+  threadCore=svgEl("path",{d,class:"thread thread-core"});
+  heartSvg.append(threadGlow,threadCore);
+  stars.forEach((m,i)=>{
+    const future=m===FUTURE;
+    const g=svgEl("g",{class:"star"+(future?" future":m.pale?" dim":""),
+      transform:"translate("+m.x+" "+m.y+")",role:"button",tabindex:0,"aria-label":"Ouvrir "+(future?m.phrase:m.name)});
+    const glow=svgEl("g",{class:"glow"});
+    const [col,,beam]=heartLight[i];
+    const halo=svgEl("image",{class:"halo-outer",href:starSource(col,0),
+      style:"animation-delay:"+(-i*.69)+"s;animation-duration:"+(2.7+(i%6)*.43)+"s"});
+    const rays=svgEl("g",{class:"spike"});
+    const main=svgEl("image",{href:starSource(col,beam)});
+    monthImages.push([halo,main]);rays.appendChild(main);
+    glow.append(halo,rays);
+    g.append(glow,svgEl("circle",{class:"focus-halo",r:61,fill:"url(#ring)"}),
+      svgEl("circle",{class:"hit",r:future?60:54,fill:"transparent"}));
+    const label=svgEl("text",{class:"star-label"+(future?" future-label":""),x:m.lx,y:m.ly,"text-anchor":"middle"});
+    label.textContent=future?m.lignes.join(" "):m.name;
+    const choose=()=>future?onFutureTap():onStarTap(i);
+    for(const el of [g,label]){
+      el.addEventListener("pointerdown",e=>{
+        if(e.button===0&&!travelling&&!reduced)g.classList.add("pressed");
+        warmMusic(i);warmPhotos(i)
+      });
+      const release=()=>g.classList.remove("pressed");
+      for(const type of ["pointerup","pointercancel","pointerleave"])el.addEventListener(type,release);
+      el.addEventListener("click",choose);
+      el.addEventListener("pointerenter",ev=>{if(ev.pointerType==="mouse"){g.classList.add("active");warmMusic(i);warmPhotos(i)}});
+      el.addEventListener("pointerleave",()=>g.classList.remove("active"))
     }
-    glow.appendChild(haloOuter);
-    glow.appendChild(haloInner);
-    glow.appendChild(core);
-    g.appendChild(glow);
-    g.appendChild(svgEl("circle", {
-      "class":"focus-halo", r:"52", fill:"url(#star-focus)"
-    }));
-    /* zone de clic confortable et invisible autour du point :
-       c'est l'étoile elle-même qu'on clique pour ouvrir le mois */
-    g.appendChild(svgEl("circle", {
-      "class":"hit", r:"56", fill:"#ffffff", "fill-opacity":"0"
-    }));
-    g.addEventListener("click", function(ev){ onStarTap(i, ev); });
-    g.addEventListener("keydown", function(ev){
-      if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); onStarTap(i, ev); }
+    g.addEventListener("focus",()=>{warmMusic(i);warmPhotos(i)});
+    g.addEventListener("keydown",ev=>{
+      if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();choose()}
     });
-    heartSvg.appendChild(g);
-    starEls.push(g);
-
-    var label = document.createElementNS(SVGNS, "text");
-    label.setAttribute("class", "star-label");
-    label.setAttribute("x", m.lx); label.setAttribute("y", m.ly);
-    label.setAttribute("text-anchor", "middle");
-    label.textContent = m.name;
-    label.addEventListener("click", function(ev){ onStarTap(i, ev); });
-    heartSvg.appendChild(label);
-    labelEls.push(label);
+    heartSvg.append(g,label);starEls.push(g);labelEls.push(label)
   });
 }
 buildConstellation();
-
-/* le halo de focus ne sert qu'au clavier : un clic ou un tap le retire,
-   pour qu'aucun repère ne se forme autour de l'étoile touchée */
-document.addEventListener("keydown", function(e){
-  if (e.key === "Tab") document.body.classList.add("kbd");
-});
-document.addEventListener("pointerdown", function(){
-  document.body.classList.remove("kbd");
-});
-
-var lightGen = 0;
-function forceLit(){
-  [threadCore, threadGlow].forEach(function(p){
-    if (p){ p.style.transition = "none"; p.style.strokeDashoffset = 0; }
-  });
-  starEls.forEach(function(g){ g.classList.add("present", "lit"); });
-  labelEls.forEach(function(l){ l.classList.add("show"); });
-  $("stage-title").classList.add("show");
-}
-function lightConstellation(instant){
-  var gen = ++lightGen;
-  var len = threadCore.getTotalLength();
-  [threadCore, threadGlow].forEach(function(p){
-    p.style.transition = "none";
-    p.style.strokeDasharray = len;
-    p.style.strokeDashoffset = instant ? 0 : len;
-  });
-  starEls.forEach(function(g){ g.classList.remove("present", "lit"); });
-  labelEls.forEach(function(l){ l.classList.remove("show"); });
-  $("stage-title").classList.remove("show");
-  if (instant){
-    forceLit();
-    return;
+map.style.transition="opacity .46s";
+function resetLight(){
+  $("sky-wrap").classList.remove("linked","travelling");
+  $("stage").classList.remove("departing");
+  parX=parY=targetX=targetY=0;$("firmament").style.transform="";
+  starEls.forEach(g=>g.classList.remove("lit","present","active","pressed"));
+  labelEls.forEach(g=>g.classList.remove("show"));
+  for(const el of [dust,$("stage-title")])el.classList.remove("show");
+  for(const path of [threadCore,threadGlow]){
+    path.style.visibility="hidden";
+    path.style.transition="none";path.style.strokeDasharray=path.getTotalLength();path.style.strokeDashoffset=path.getTotalLength()
   }
-  /* premier temps : le ciel lumineux, avec les 13 étoiles des mois déjà
-     présentes et un peu plus lumineuses que les autres — pas encore de
-     fil, pas encore de noms. On les laisse se distinguer un moment. */
-  requestAnimationFrame(function(){
-    if (gen !== lightGen) return;
-    starEls.forEach(function(g){ g.classList.add("present"); });
-  });
-  // positions des étoiles le long du fil, pour les allumer au passage de la lumière
-  var fractions = MONTHS.map(function(m){
-    var best = 0, bestD = 1e12;
-    for (var s = 0; s <= 400; s++){
-      var pt = threadCore.getPointAtLength(len * s / 400);
-      var dd = (pt.x - m.x) * (pt.x - m.x) + (pt.y - m.y) * (pt.y - m.y);
-      if (dd < bestD){ bestD = dd; best = s / 400; }
+}
+function forceLit(){
+  $("sky-wrap").classList.add("linked");
+  for(const path of [threadCore,threadGlow])path.style.visibility="visible";
+  for(const path of [threadCore,threadGlow]){path.style.transition="none";path.style.strokeDashoffset=0}
+  starEls.forEach(g=>g.classList.add("present","lit"));labelEls.forEach(l=>l.classList.add("show"));
+  for(const el of [dust,$("stage-title"),$("replay")])el.classList.add("show");$("replay").inert=false
+}
+function showConstellation(instant){
+  constellationShown=true;
+  startBackgroundPreload();
+  $("stage").classList.add("on");$("stage").inert=false;
+  if(instant||reduced){forceLit();return}
+  later(()=>{
+    $("sky-wrap").classList.add("linked");
+    for(const path of [threadCore,threadGlow]){
+      path.style.visibility="visible";path.style.transition="stroke-dashoffset 2.45s linear";path.style.strokeDashoffset=0
     }
-    return best;
-  });
-  var HOLD = reduced ? 150 : 3400; /* le temps de voir le ciel et ses étoiles */
-  var DUR = reduced ? 60 : 3800;
-  /* deuxième temps : le fil de lumière vient former le cœur en reliant
-     les étoiles, qui s'allument pleinement à son passage */
-  setTimeout(function(){
-    if (gen !== lightGen) return;
-    requestAnimationFrame(function(){
-      [threadCore, threadGlow].forEach(function(p){
-        p.style.transition = "stroke-dashoffset " + DUR + "ms cubic-bezier(.45,.05,.35,1)";
-        p.style.strokeDashoffset = 0;
-      });
-    });
-  }, HOLD);
-  MONTHS.forEach(function(m, i){
-    setTimeout(function(){
-      if (gen === lightGen) starEls[i].classList.add("lit");
-    }, HOLD + 150 + fractions[i] * DUR);
-  });
-  /* troisième temps, seulement une fois le cœur formé : les noms des
-     mois apparaissent, un à un, avec le titre */
-  setTimeout(function(){
-    if (gen === lightGen) $("stage-title").classList.add("show");
-  }, HOLD + DUR + 200);
-  MONTHS.forEach(function(m, i){
-    setTimeout(function(){
-      if (gen === lightGen) labelEls[i].classList.add("show");
-    }, HOLD + DUR + 350 + i * (reduced ? 0 : 110));
-  });
-  /* filet de sécurité : quoi qu'il arrive à l'animation, les 13 mois
-     finissent allumés, nommés et cliquables */
-  setTimeout(function(){
-    if (gen === lightGen && $("stage").classList.contains("on")) forceLit();
-  }, HOLD + DUR + 350 + MONTHS.length * 110 + 1400);
+    $("stage-title").classList.add("show")
+  },400);
+  const ms=[0,.068,.134,.202,.274,.341,.389,.437,.504,.576,.644,.71,.778,.89];
+  starEls.forEach((g,i)=>later(()=>{
+    g.classList.add("lit");labelEls[i].classList.add("show")
+  },400+ms[i]*2450));
+  later(()=>dust.classList.add("show"),2470);later(forceLit,3100)
 }
 
 /* ================= introduction ================= */
 var intro = $("intro"), chat = $("chat");
-var timers = [], introDone = false, constellationShown = false, introGen = 0;
+var timers = [], introDone = false, constellationShown = false;
 if (window.matchMedia("(hover:hover) and (pointer:fine)").matches){
   $("skip-hint").textContent = "cliquer pour passer";
 }
@@ -2242,216 +2807,294 @@ function msg(step){ return chat.querySelector('[data-step="' + step + '"]'); }
 function typing(who, show){
   var t = $("typing-" + who);
   if (show){
-    chat.appendChild(t);
+    const next=chat.querySelector(".msg:not(.show)");
+    if(next){t.style.top=next.offsetTop+"px";chat.scrollTop=Math.max(0,next.offsetTop+50-chat.clientHeight)}
     t.classList.add("show");
   } else t.classList.remove("show");
 }
-function showMsg(step){ msg(step).classList.add("show"); }
+function showMsg(step){
+  const m=msg(step);m.classList.add("show");
+  chat.scrollTo({top:Math.max(0,m.offsetTop+m.offsetHeight+6-chat.clientHeight),behavior:reduced?"instant":"smooth"})
+}
 
 function playIntro(){
   clearTimers();
-  introGen++;
   introDone = false;
   constellationShown = false;
+  jumping = false;
+  document.documentElement.classList.remove("jump");
   intro.classList.remove("gone");
   chat.classList.remove("fading");
   chat.querySelectorAll(".msg").forEach(function(m){ m.classList.remove("show"); });
   typing("her", false); typing("him", false);
   $("skip-hint").classList.remove("show");
   $("stage").classList.remove("on");
-  $("replay").classList.remove("show");
-  $("sky-wrap").classList.remove("on", "soft-on", "focusing", "instant");
-  softOn = false;
-  $("lids").classList.remove("on", "opening");
-  warpTarget = 0; warpAnim = null; warp = 0;
-
+  $("replay").classList.remove("show");$("replay").inert=true;
+  $("sky-wrap").classList.remove("on");map.style.opacity=1;
+  skyRunning=false;meteors=[];releaseFocus();resetLight();chat.scrollTop=0;
+  $("stage").inert=true;$("month").inert=true;
   var T = reduced ? 0.35 : 1;
-  later(function(){ typing("her", true); }, 900 * T);
-  later(function(){ typing("her", false); showMsg(1); }, 1750 * T);
-  later(function(){ $("skip-hint").classList.add("show"); }, 1400 * T);
-  /* une seconde de plus entre son premier et son deuxième message, le
-     temps de lire le premier ; toute la suite garde le même rythme */
-  later(function(){ showMsg(2); }, 7200 * T);
-  later(function(){ showMsg(3); }, 10300 * T);
-  later(function(){ typing("him", true); }, 12200 * T);
-  later(function(){ typing("him", false); showMsg(4); }, 13100 * T);
-  later(function(){ typing("her", true); }, 16800 * T);
-  later(function(){ typing("her", false); showMsg(5); }, 17600 * T);
-  later(function(){ typing("him", true); }, 19400 * T);
-  later(function(){ typing("him", false); showMsg(6); }, 20200 * T);
-  later(function(){ chat.classList.add("fading"); $("skip-hint").classList.remove("show"); }, 22400 * T);
-  later(openEyes, 23800 * T);
+  /* Étapes enchaînées plutôt que délais absolus : si le calcul du ciel
+     retarde le fil principal, la bulle « en train d'écrire » garde
+     quand même toute sa durée à l'écran. Les instants d'apparition
+     des messages sont ceux d'origine (1,75 s, 7,2 s, 10,3 s…). */
+  var steps = [
+    [900,  function(){ typing("her", true); }],
+    [500,  function(){ $("skip-hint").classList.add("show"); }],
+    [350,  function(){ typing("her", false); showMsg(1); }],
+    /* une seconde de plus entre son premier et son deuxième message, le
+       temps de lire le premier ; toute la suite garde le même rythme */
+    [4650, function(){ typing("her", true); }],
+    [800,  function(){ typing("her", false); showMsg(2); }],
+    [2300, function(){ typing("her", true); }],
+    [800,  function(){ typing("her", false); showMsg(3); }],
+    [1900, function(){ typing("him", true); }],
+    [900,  function(){ typing("him", false); showMsg(4); }],
+    [3500, function(){ typing("her", true); }],
+    [800,  function(){ typing("her", false); showMsg(5); }],
+    [1800, function(){ typing("him", true); }],
+    [800,  function(){ typing("him", false); showMsg(6); }],
+    [2200, function(){ chat.classList.add("fading"); $("skip-hint").classList.remove("show"); }],
+    [1400, openEyes]
+  ];
+  (function next(i){
+    if (i >= steps.length) return;
+    later(function(){ steps[i][1](); next(i + 1); }, steps[i][0] * T);
+  })(0);
 }
 function openEyes(){
-  if (introDone) return;
-  introDone = true;
-  intro.classList.add("gone");
-  startSky();
-  /* le ciel apparaît d'abord entièrement flou et voilé, derrière les
-     paupières encore fermées : aucun saut d'image quand elles se lèvent */
-  softOn = !reduced;
-  $("sky-wrap").classList.remove("instant", "focusing");
-  $("sky-wrap").classList.add("on", "soft-on");
-  /* filet de sécurité : si la séquence des yeux est interrompue,
-     la constellation apparaît quand même */
-  var gen = introGen;
-  setTimeout(function(){
-    if (gen === introGen && introDone && !constellationShown) jumpToConstellation();
-  }, 7000);
-  if (reduced){
-    $("sky-wrap").classList.add("instant");
-    showConstellation(false);
-    return;
-  }
-  var lids = $("lids");
-  lids.getAnimations({subtree:true}).forEach(function(a){ a.cancel(); });
-  lids.classList.add("on");
-  later(function(){
-    openLids();
-    $("bloom").classList.remove("flash");
-    void $("bloom").offsetWidth;
-    $("bloom").classList.add("flash");
-    /* la mise au point démarre juste après le premier soulèvement des
-       paupières et prend son temps : le flou se dissipe graduellement,
-       la luminosité monte en parallèle, jusqu'au ciel net */
-    later(function(){ $("sky-wrap").classList.add("focusing"); }, 300);
-    /* les étoiles des mois émergent pendant que les yeux s'habituent,
-       le fil ne vient former le cœur qu'après */
-    later(function(){ showConstellation(false); }, 1700);
-    /* retirées seulement après la fin de leur longue décélération et de
-       leur fondu : à cet instant elles sont déjà invisibles */
-    later(function(){ lids.classList.remove("on", "opening"); }, 5150);
-    later(function(){ softOn = false; }, 4800);
-  }, 650);
-}
-function showConstellation(instant){
-  constellationShown = true;
+  if(introDone)return;
+  introDone=true;intro.classList.add("gone");startSky();
+  if(reduced){$("sky-wrap").classList.add("on");showConstellation(true);return}
+  starEls.forEach(g=>g.classList.add("present"));
   $("stage").classList.add("on");
-  lightConstellation(instant);
-  later(function(){ $("replay").classList.add("show"); }, instant ? 300 : 8600);
+  prepareFocus();opening=performance.now();focusEyes(opening);
+  $("lids").classList.add("on");$("sky-wrap").classList.add("on")
 }
+var jumping=false;
 function jumpToConstellation(){
-  clearTimers();
-  introDone = true;
-  intro.classList.add("gone");
-  startSky();
-  softOn = false;
-  $("sky-wrap").classList.add("on", "instant");
-  $("sky-wrap").classList.remove("soft-on", "focusing");
-  $("lids").classList.remove("on", "opening");
-  showConstellation(true);
+  if(jumping)return;
+  jumping=true;
+  clearTimers();introDone=true;
+  document.documentElement.classList.add("jump");
+  intro.classList.add("gone");releaseFocus();
+  const show=function(){
+    startSky();$("sky-wrap").classList.add("on");showConstellation(true);
+    setTimeout(function(){ document.documentElement.classList.remove("jump"); },900);
+  };
+  /* Ciel pas encore calculé (toucher dans les deux premières
+     secondes) : laisser l'intro s'effacer d'abord, calculer ensuite,
+     pour que l'écran réponde tout de suite au lieu de geler sur les
+     messages le temps du calcul. */
+  if(W)show();
+  else requestAnimationFrame(function(){ requestAnimationFrame(show); });
 }
-function skipIntro(){
-  if (introDone) return;
-  jumpToConstellation();
+function skipIntro(){if(!constellationShown)jumpToConstellation()}
+/* Passer dès le toucher, pas au relâcher : la constellation répond
+   sous le doigt. Le clic qui suit le relâcher est avalé, sinon il
+   tomberait sur l'étoile révélée dessous et lancerait un voyage. */
+var swallowClick=false;
+function pressSkip(){
+  if(constellationShown||jumping)return;
+  swallowClick=true;skipIntro();
 }
-intro.addEventListener("click", skipIntro);
-/* un clic pendant l'écran noir / l'ouverture des yeux fait apparaître
-   directement la constellation, au lieu de ne rien faire */
-document.addEventListener("click", function(){
-  if (introDone && !constellationShown) jumpToConstellation();
+intro.addEventListener("pointerdown",pressSkip);
+document.addEventListener("pointerdown",function(){
+  if(introDone&&!constellationShown)pressSkip();
 });
-document.addEventListener("keydown", function(e){
-  if (!introDone && (e.key === "Enter" || e.key === " " || e.key === "Escape")) skipIntro();
+document.addEventListener("click",function(e){
+  if(swallowClick){swallowClick=false;e.stopPropagation();e.preventDefault();}
+},true);
+for(const type of ["pointerup","pointercancel"]){
+  document.addEventListener(type,function(){
+    if(swallowClick)setTimeout(function(){ swallowClick=false; },0);
+  },true);
+}
+document.addEventListener("keydown",e=>{
+  if(!constellationShown&&["Enter"," ","Escape"].includes(e.key)){e.preventDefault();skipIntro()}
 });
-$("replay").addEventListener("click", function(){
-  stopAudio();
-  playIntro();
-});
+$("replay").addEventListener("click",()=>{if(!travelling&&!inMonth){stopAudio();playIntro()}});
 
-/* ================= voyage vers le mois =================
-   Passage à la vitesse lumière, aller et retour : les étoiles
-   s'étirent en lignes radiales qui foncent vers les bords, la
-   vitesse monte d'un coup, tient, puis retombe en longue
-   décélération jusqu'à l'arrêt complet, sans à-coup à
-   l'atterrissage. Le mois apparaît pendant la décélération, les
-   dernières lignes s'éteignent derrière lui. En mouvement réduit,
-   aucun effet de vitesse : simple fondu doux, comme avant. */
-var inMonth = false, travelling = false, travelGen = 0;
+var inMonth=false, travelling=false;
 /* La page du mois est unique ; fillMonth() y place le contenu du mois choisi. */
 function onStarTap(i){
   if (travelling || inMonth) return;
   travelToMonth(i);
 }
-function travelToMonth(i){
+function onFutureTap(){
+  if (travelling || inMonth) return;
+  travelToFuture();
+}
+function travelToMonth(i){travelToPage(starEls[i])}
+function travelToFuture(){travelToPage(starEls[13])}
+function prepareDestination(){
+  if(destinationReady)return;
+  destinationReady=true;
+  if(selected===13){prepareFuture();return}
+  const i=selected;
   var m = MONTHS[i];
+  $("month").classList.remove("future");
   $("month-title").textContent = m.name; fillMonth(m);
   $("month").setAttribute("aria-label", m.name);
-  travelling = true;
-  var gen = ++travelGen;
-  $("replay").classList.remove("show");
-  var wrap = $("heart-wrap");
-  var rect = starEls[i].getBoundingClientRect();
-  var ox = ((rect.left + rect.width / 2) / window.innerWidth * 100).toFixed(1);
-  var oy = ((rect.top + rect.height / 2) / window.innerHeight * 100).toFixed(1);
-  wrap.style.transformOrigin = ox + "% " + oy + "%";
-  if (!reduced){
-    /* montée en 220 ms, pleine vitesse jusqu'à 540 ms, puis
-       décélération douce jusqu'à 1420 ms ; le mois se pose à
-       940 ms, pendant que les lignes retombent derrière lui */
-    startWarp(1, 1, 220, 540, 1420);
-    wrap.style.transition = "transform .78s cubic-bezier(.5,.02,.82,.38), opacity .58s ease";
-    var title = $("stage-title");
-    title.style.transition = "opacity .38s ease";
-    void wrap.offsetWidth;
-    wrap.style.transform = "scale(3.4)";
-    wrap.style.opacity = "0";
-    title.style.opacity = "0";
+}
+function prepareFuture(){
+  $("month").classList.add("future");
+  $("month-title").textContent = FUTURE.phrase; fillFuture();
+  $("month").setAttribute("aria-label", FUTURE.phrase);
+}
+let selected=0,destinationReady=false;
+function warmMusic(i){
+  /* Brancher la musique dès le toucher de l'étoile : le tamponnage
+     commence pendant le voyage vitesse lumière, pas au toucher du
+     vinyle. Aucun son avant le geste sur le vinyle. */
+  var m = (MONTHS[i] || FUTURE).musique;
+  if (!m || !m.src || inMonth || travelling) return;
+  if (musicBlobCache[m.src] || audio.getAttribute("src") === m.src) return;
+  audio.src = m.src;
+  audio.load();
+}
+/* Préchargement des photos, comme pour les musiques : dès le survol,
+   le toucher ou le voyage vers une étoile, les photos du mois visé
+   partent en priorité haute, dans l'ordre du mois, pendant le voyage
+   vitesse lumière. En arrière-plan, dès l'ouverture, une file douce
+   (deux à la fois, priorité basse) charge les mois dans l'ordre
+   chronologique, sans saturer la connexion ; les mois voisins du
+   mois visé passent juste derrière lui. Une photo déjà chargée ou
+   en cours n'est jamais redemandée : à l'arrivée, le navigateur la
+   sert depuis son cache, déjà décodée. */
+var photoDone = {}, photoQueued = {}, photoLoading = {}, photoQueue = [];
+var photoActive = 0, photoSeq = 0, monthSrcsCache = [];
+function monthPhotoSrcs(i){
+  if (monthSrcsCache[i]) return monthSrcsCache[i];
+  var srcs = [], m = MONTHS[i];
+  if (m) m.items.forEach(function(raw){
+    if (raw.collage) raw.collage.forEach(function(ph){ srcs.push(ph.src); });
+    else if (raw.src) srcs.push(raw.src);
+  });
+  monthSrcsCache[i] = srcs;
+  return srcs;
+}
+function queuePhoto(src, prio){
+  if (photoDone[src] || photoLoading[src]) return;
+  var q = photoQueued[src];
+  if (q){ if (prio < q.prio) q.prio = prio; return; }
+  q = { src:src, prio:prio, seq:photoSeq++ };
+  photoQueued[src] = q;
+  photoQueue.push(q);
+}
+function pumpPhotos(){
+  photoQueue.sort(function(a, b){ return a.prio - b.prio || a.seq - b.seq; });
+  /* six en parallèle pour le mois visé pendant le voyage, deux
+     seulement pour la file douce d'arrière-plan */
+  var limit = (photoQueue.length && photoQueue[0].prio < 500) ? 6 : 2;
+  while (photoActive < limit && photoQueue.length){
+    var q = photoQueue.shift();
+    delete photoQueued[q.src];
+    if (photoDone[q.src] || photoLoading[q.src]) continue;
+    photoActive++;
+    (function(q){
+      var img = new Image();
+      img.decoding = "async";
+      try { img.fetchPriority = q.prio < 500 ? "high" : "low"; } catch (e) {}
+      photoLoading[q.src] = img;
+      img.onload = function(){
+        photoDone[q.src] = true;
+        delete photoLoading[q.src];
+        photoActive--;
+        if (img.decode) img.decode().catch(function(){});
+        pumpPhotos();
+      };
+      img.onerror = function(){
+        delete photoLoading[q.src];
+        photoActive--;
+        pumpPhotos();
+      };
+      img.src = q.src;
+    })(q);
   }
-  setTimeout(function(){
-    if (gen !== travelGen) return;
-    $("stage").classList.remove("on");
-    inMonth = true; travelling = false;
-    $("month").scrollTop = 0;
-    $("month").classList.add("on");
-    $("back").classList.add("show");
-    $("player").classList.add("show");
-  }, reduced ? 60 : 940);
+}
+function warmPhotos(i){
+  if (i < 0 || i >= MONTHS.length) return; /* l'étoile futur n'a pas de photos */
+  /* le dernier mois visé gagne : l'ancien repasse en file douce */
+  photoQueue.forEach(function(q){ if (q.prio < 500) q.prio = 1000; });
+  monthPhotoSrcs(i).forEach(function(src, idx){
+    queuePhoto(src, idx);
+    var loading = photoLoading[src];
+    if (loading) try { loading.fetchPriority = "high"; } catch (e) {}
+  });
+  [i - 1, i + 1].forEach(function(j){
+    if (j < 0 || j >= MONTHS.length) return;
+    monthPhotoSrcs(j).forEach(function(src, idx){ queuePhoto(src, 500 + idx); });
+  });
+  pumpPhotos();
+}
+var backgroundPreloadStarted = false;
+function startBackgroundPreload(){
+  if (backgroundPreloadStarted) return;
+  backgroundPreloadStarted = true;
+  var conn = navigator.connection;
+  if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ""))) return;
+  MONTHS.forEach(function(m, i){
+    monthPhotoSrcs(i).forEach(function(src){ queuePhoto(src, 1000); });
+  });
+  pumpPhotos();
+}
+function travelToPage(starEl){
+  selected=starEls.indexOf(starEl);
+  destinationReady=false;
+  warmMusic(selected);
+  warmPhotos(selected);
+  if(!reduced)startWarp(1);
+  $("sky-wrap").classList.add("travelling");
+  $("stage").classList.add("departing");
+  clearTimers();travelling=true;$("stage").inert=true;
+  $("replay").classList.remove("show");$("replay").inert=true;
+  starEls.forEach(g=>g.classList.remove("active","pressed"));
+  const m=MONTHS[selected]||FUTURE,wrap=$("heart-wrap");
+  wrap.style.transformOrigin=m.x/10+"% "+m.y/10+"%";
+  if(!reduced){
+    wrap.style.transition="transform .36s cubic-bezier(.14,.34,.56,1), opacity .26s ease-out";
+    wrap.style.transform="scale(2.45)";wrap.style.opacity=0;
+  }
+  map.style.opacity=0;
+  $("stage").classList.remove("on");
+  if(reduced){arrive(false);finishTravel(false)}
+}
+function arrive(back){
+  inMonth=!back;
+  if(back){
+    $("sky-wrap").classList.remove("travelling");
+    $("stage").classList.remove("departing");
+    const wrap=$("heart-wrap");
+    wrap.style.transition="transform .54s cubic-bezier(.12,.79,.24,1), opacity .42s ease";
+    wrap.style.transform="";wrap.style.opacity="";
+    map.style.opacity=1;$("stage").classList.add("on");
+    forceLit();warmPhotos(selected)
+  }else{
+    prepareDestination();
+    $("month").scrollTop=0;$("month").classList.add("on");
+    $("player").classList.add("show")
+  }
+}
+function finishTravel(back){
+  travelling=false;
+  if(back){
+    $("stage").inert=false;starEls[selected].focus({preventScroll:true})
+  }else{
+    $("month").inert=false;$("back").inert=false;$("back").classList.add("show");$("back").focus({preventScroll:true})
+  }
 }
 function backToConstellation(){
-  if (travelling) return;
-  stopAudio();
-  travelling = true;
-  var gen = ++travelGen;
-  inMonth = false;
-  if (!reduced){
-    /* le mois s'efface vite, puis voyage inverse : les lignes
-       convergent vers le centre, pleine vitesse jusqu'à 500 ms,
-       décélération jusqu'à 1380 ms ; la constellation réapparaît
-       à 700 ms et se pose pendant que la vitesse retombe */
-    $("month").style.transition = "opacity .45s ease, visibility 0s .45s";
-    startWarp(-1, .92, 210, 500, 1380);
-  }
-  $("month").classList.remove("on");
-  $("back").classList.remove("show");
-  $("player").classList.remove("show");
-  closeLightbox();
-  setTimeout(function(){
-    if (gen !== travelGen) return;
-    travelling = false;
-    $("month").style.transition = "";
-    var wrap = $("heart-wrap"), title = $("stage-title");
-    if (!reduced){
-      wrap.style.transition = "transform .72s cubic-bezier(.16,.84,.3,1), opacity .6s ease";
-      title.style.transition = "opacity .85s ease";
-      void wrap.offsetWidth;
-    }
-    wrap.style.transform = ""; wrap.style.opacity = "";
-    title.style.opacity = "";
-    $("stage").classList.add("on");
-    $("replay").classList.add("show");
-    /* transitions du voyage retirées une fois la constellation posée,
-       pour ne rien changer ni à l'ouverture ni au repos */
-    setTimeout(function(){
-      if (gen !== travelGen || travelling || inMonth) return;
-      wrap.style.transition = ""; title.style.transition = "";
-    }, 1000);
-  }, reduced ? 60 : 700);
+  if(travelling||!inMonth)return;
+  travelling=true;stopAudio();closeLightbox();$("month").inert=true;
+  $("back").classList.remove("show");$("back").inert=true;$("player").classList.remove("show");$("month").classList.remove("on");
+  if(reduced){arrive(true);finishTravel(true)}
+  else startWarp(-1)
 }
-$("back").addEventListener("click", backToConstellation);
+$("back").addEventListener("click",backToConstellation);
 
 /* ================= contenu du mois, plein écran, lune-vinyle =================
-   Photos, collages, textes et musique viennent de MONTHS (contenu V1).
+   Photos, collages, textes et musique viennent de MONTHS.
    Légende sous chaque collage ou photo seule, jamais au-dessus. */
 var audio = $("audio"), seek = $("seek"), moon = $("moon"), lightbox = $("lightbox");
 var monthPhotos = [];      /* photos du mois affiché, pour le plein écran */
@@ -2493,8 +3136,89 @@ function artistLine(text){
 function playNow(){
   var promise = audio.play();
   if (promise && promise.catch) promise.catch(function(err){
-    if (err && err.name === "NotSupportedError" && !blobTried) loadViaBlob(true);
+    if (err && err.name === "NotSupportedError" && !blobTried) loadFallback(true);
     else { wantPlay = false; setGlyph(false); artistLine(); }
+  });
+}
+/* Repli quand le serveur sert le MP3 avec un type générique : on
+   récupère le fichier nous-mêmes et on le donne au lecteur en flux
+   progressif (MediaSource), déclaré audio/mpeg. La lecture part dès
+   le premier morceau reçu, sans attendre le fichier entier. Sans
+   MediaSource (anciens Safari, qui tolèrent d'ailleurs le type
+   générique en lecture directe), repli sur le téléchargement complet. */
+var mseAbort = null;
+function loadFallback(thenPlay){
+  if (!curMusic) return;
+  if (musicBlobCache[curMusic.src]){ loadViaBlob(thenPlay); return; }
+  if (!window.MediaSource || !MediaSource.isTypeSupported ||
+      !MediaSource.isTypeSupported("audio/mpeg") ||
+      !window.fetch || !window.ReadableStream || !window.AbortController){
+    loadViaBlob(thenPlay); return;
+  }
+  var src = curMusic.src;
+  blobTried = true; blobLoading = true;
+  if (thenPlay) wantPlay = true;
+  var ms = new MediaSource();
+  var abort = new AbortController();
+  mseAbort = abort;
+  audio.src = URL.createObjectURL(ms);
+  ms.addEventListener("sourceopen", function(){
+    var sb;
+    try { sb = ms.addSourceBuffer("audio/mpeg"); }
+    catch (e){ blobLoading = false; loadViaBlob(thenPlay); return; }
+    if (curMusic && curMusic.dur){
+      try { ms.duration = curMusic.dur; } catch (e){}
+    }
+    fetch(src, { signal: abort.signal }).then(function(res){
+      if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+      var reader = res.body.getReader();
+      var started = false;
+      function append(chunk){
+        return new Promise(function(resolve){
+          function done(){ sb.removeEventListener("updateend", done); resolve(); }
+          sb.addEventListener("updateend", done);
+          try { sb.appendBuffer(chunk); }
+          catch (e){ sb.removeEventListener("updateend", done); resolve(); }
+        });
+      }
+      function bufferedAhead(){
+        try {
+          if (!audio.buffered.length) return 0;
+          return audio.buffered.end(audio.buffered.length - 1) - audio.currentTime;
+        } catch (e){ return 0; }
+      }
+      (function pump(){
+        /* On ne télécharge pas tout d'un coup si personne n'écoute :
+           une cinquantaine de secondes d'avance suffisent, le flux
+           repart dès que la lecture avance ou qu'on déplace le curseur. */
+        if (started && bufferedAhead() > 50){
+          setTimeout(pump, 500); return;
+        }
+        reader.read().then(function(r){
+          if (abort.signal.aborted) return;
+          if (r.done){
+            blobLoading = false;
+            try { if (ms.readyState === "open") ms.endOfStream(); } catch (e){}
+            return;
+          }
+          append(r.value).then(function(){
+            if (!started){
+              started = true; blobLoading = false;
+              if (curMusic && curMusic.src === src && wantPlay) playNow();
+              else artistLine();
+            }
+            pump();
+          });
+        }).catch(function(){
+          if (abort.signal.aborted) return;
+          blobLoading = false;
+          if (!started) loadViaBlob(thenPlay);
+        });
+      })();
+    }).catch(function(){
+      if (abort.signal.aborted) return;
+      blobLoading = false; loadViaBlob(thenPlay);
+    });
   });
 }
 function useBlobUrl(url, thenPlay){
@@ -2526,15 +3250,22 @@ function loadViaBlob(thenPlay){
 }
 function stopAudio(){
   wantPlay = false;
+  if (mseAbort){ mseAbort.abort(); mseAbort = null; }
   audio.pause();
   setGlyph(false);
 }
 moon.addEventListener("click", function(){
-  if (!curMusic) return;
+  if (!curMusic){
+    /* pas encore de chanson (14e étoile) : la lune pulse doucement */
+    moon.classList.remove("empty-pulse");
+    void moon.offsetWidth;
+    moon.classList.add("empty-pulse");
+    return;
+  }
   if (audio.paused || audio.ended){
     if (audio.ended) audio.currentTime = 0;
     wantPlay = true;
-    if (audio.error){ loadViaBlob(true); return; }
+    if (audio.error){ loadFallback(true); return; }
     if (blobLoading){ artistLine("chargement…"); return; }
     artistLine("chargement…");
     playNow();
@@ -2553,7 +3284,10 @@ audio.addEventListener("ended", function(){
 });
 audio.addEventListener("error", function(){
   if (!curMusic) return;
-  if (!blobTried){ loadViaBlob(wantPlay); return; }
+  /* erreur d'un préchauffage pour un autre mois : ne pas réagir */
+  if (audio.currentSrc && audio.currentSrc.indexOf(curMusic.src) === -1 &&
+      audio.currentSrc.indexOf("blob:") !== 0) return;
+  if (!blobTried){ loadFallback(wantPlay); return; }
   setGlyph(false); artistLine("musique introuvable");
 });
 audio.addEventListener("loadedmetadata", function(){
@@ -2584,7 +3318,9 @@ function setupMusic(m){
   if (!curMusic){
     audio.removeAttribute("src"); audio.load();
     seek.disabled = true; paintProgress(0, 0);
-    $("track-title").textContent = ""; artistLine("");
+    $("track-title").textContent = "";
+    artistLine("");
+    moon.setAttribute("aria-label", "Musique du mois");
     return;
   }
   $("track-title").textContent = curMusic.titre;
@@ -2595,28 +3331,25 @@ function setupMusic(m){
   if (musicBlobCache[curMusic.src]){
     blobTried = true;
     audio.src = musicBlobCache[curMusic.src];
+    audio.load();
+  } else if (audio.getAttribute("src") === curMusic.src && !audio.error){
+    /* déjà branchée et en train de se précharger depuis le toucher de
+       l'étoile (warmMusic) : ne pas repartir de zéro */
   } else {
+    /* Lecture directe en streaming progressif : preload="auto" fait
+       tamponner le début du morceau dès l'ouverture du mois, pendant
+       le voyage, donc le toucher du vinyle part presque aussitôt.
+       Si le serveur sert un type générique, l'erreur déclenche le
+       repli en flux (loadFallback), lui aussi progressif. */
     audio.src = curMusic.src;
-    /* si le serveur annonce un type qui n'est pas audio, on prépare le
-       fichier dès l'ouverture du mois : au toucher, il est prêt et la
-       lecture part dans le geste, comme sur téléphone */
-    if (window.fetch){
-      var src = curMusic.src;
-      fetch(src, { method:"HEAD" }).then(function(res){
-        var type = (res.headers.get("content-type") || "").toLowerCase();
-        if (res.ok && type && type.indexOf("audio/") !== 0 &&
-            curMusic && curMusic.src === src && !blobTried && audio.paused)
-          loadViaBlob(false);
-      }).catch(function(){ /* le lecteur direct fera foi */ });
-    }
+    audio.load();
   }
-  audio.load(); /* métadonnées seulement, aucun autoplay */
 }
 
 /* une photo du mois : chargement prioritaire pour les premières du mois
-   affiché, différé pour les suivantes, réessai en cas d'échec (le bug
-   de juin en V1) plutôt qu'un cadre vide */
+   affiché, différé pour les suivantes, réessai en cas d'échec plutôt qu'un cadre vide */
 var eagerLeft = 0;
+
 function makePrint(p, caption){
   var idx = monthPhotos.length;
   var curSrc = p.src;
@@ -2634,7 +3367,7 @@ function makePrint(p, caption){
   if (eagerLeft > 0){
     eagerLeft--;
     img.loading = "eager";
-    if (idx < 2) img.setAttribute("fetchpriority", "high");
+    if (idx < 6) img.setAttribute("fetchpriority", "high");
   } else img.loading = "lazy";
   var retries = 0;
   img.addEventListener("error", function(){
@@ -2668,7 +3401,7 @@ function fillMonth(m){
   eagerLeft = 10; /* le mois affiché d'abord, pas les 13 mois d'un coup */
 
   if (!m.items.length){
-    /* décembre 2026 : page en attente propre, musique déjà là */
+    /* mois sans items : page en attente propre */
     var waiting = document.createElement("div");
     waiting.className = "waiting";
     waiting.innerHTML =
@@ -2679,14 +3412,17 @@ function fillMonth(m){
     return;
   }
 
+  var storyCount = 0;
   m.items.forEach(function(raw, i){
     var fig;
     if (raw.text){
-      /* souvenir écrit indépendant, sans photo (février) */
+      /* souvenir écrit indépendant, sans photo ; story : paragraphe
+         de la petite histoire du mois, entre les images */
       fig = document.createElement("article");
       fig.className = "memory text-memory";
       var card = document.createElement("div");
-      card.className = "text-card";
+      card.className = "text-card" + (raw.story
+        ? " story" + (storyCount++ % 2 ? " tilt-r" : "") : "");
       var p = document.createElement("p");
       p.textContent = raw.text;
       card.appendChild(p);
@@ -2717,6 +3453,30 @@ function fillMonth(m){
   });
 }
 
+/* page de la 14e étoile : la phrase en titre, le vinyle lune juste
+   dessous comme dans les mois, puis le message qui se dévoile
+   paragraphe par paragraphe. Message et lecteur viennent de FUTURE. */
+function fillFuture(){
+  setupMusic({ musique: FUTURE.musique });
+  var box = $("memories");
+  box.innerHTML = "";
+  monthPhotos = [];
+  eagerLeft = 0;
+  var letter = document.createElement("article");
+  letter.className = "future-letter" + (FUTURE.message ? "" : " waiting");
+  var paras = FUTURE.message
+    ? FUTURE.message.split(/\n\s*\n/).filter(function(t){ return t.trim(); })
+    : ["bientôt, un message pour toi…"];
+  paras.forEach(function(text, i){
+    var p = document.createElement("p");
+    p.className = "future-line";
+    p.style.setProperty("--i", i);
+    p.textContent = text.trim();
+    letter.appendChild(p);
+  });
+  box.appendChild(letter);
+}
+
 /* ================= plein écran photo ================= */
 function showLightboxPhoto(){
   var photo = monthPhotos[lbIndex];
@@ -2742,11 +3502,12 @@ function openLightbox(idx, btn){
   lbIndex = idx;
   lbReturnFocus = btn || null;
   showLightboxPhoto();
-  lightbox.classList.add("on");
+  lightbox.inert=false;lightbox.classList.add("on");$("month").inert=true;$("back").inert=true;
   $("lb-close").focus({ preventScroll:true });
 }
 function closeLightbox(){
-  lightbox.classList.remove("on");
+  if(!lightbox.classList.contains("on"))return;
+  lightbox.classList.remove("on");lightbox.inert=true;$("month").inert=false;$("back").inert=false;
   if (lbReturnFocus) lbReturnFocus.focus({ preventScroll:true });
 }
 function stepLightbox(dir){
@@ -2773,29 +3534,35 @@ document.addEventListener("keydown", function(e){
   else if (e.key === "ArrowRight") stepLightbox(1);
 });
 
-/* OUVERTURE DES YEUX : % de levée des paupières, moments (offset) et courbes */
-function openLids(){
-  [["lid-top",-1],["lid-bottom",1]].forEach(function(l){
-    var at=function(p){ return "translate3d(0,"+(l[1]*p)+"%,0)"; };
-    $(l[0]).animate([
-      {transform:at(0),offset:0,easing:"cubic-bezier(.45,0,.35,1)"},
-      {transform:at(24),offset:.17,easing:"cubic-bezier(.5,0,.5,1)"},  /* battement */
-      {transform:at(8),offset:.29,easing:"cubic-bezier(.38,0,.1,1)"},  /* longue décélération */
-      {transform:at(106),offset:1}
-    ],{duration:5000,fill:"forwards"});
-  });
-}
-/* toucher : éclat immédiat ; glisser : passer l'introduction ; Échap : retour */
-document.addEventListener("pointerdown",function(e){
-  var i=starEls.indexOf(e.target.closest(".star")); if(i<0) i=labelEls.indexOf(e.target);
-  if(i>=0&&fx[i]) fx[i].hit=1;
-});
+
 var downX=0,downY=0;
 intro.addEventListener("pointerdown",function(e){ downX=e.clientX; downY=e.clientY; });
 intro.addEventListener("pointerup",function(e){ if(Math.hypot(e.clientX-downX,e.clientY-downY)>45) skipIntro(); });
 document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&inMonth&&!lightbox.classList.contains("on")) backToConstellation(); },true);
 
 playIntro();
+/* File douce des photos pendant la conversation d'ouverture : deux à
+   la fois en priorité basse, elle ne retarde ni les messages ni le
+   ciel, et les premiers mois sont déjà là quand la constellation
+   apparaît. */
+setTimeout(startBackgroundPreload, 1500);
+/* Préparer le ciel pendant le long silence après son premier message
+   (4,65 s avant la bulle suivante), pas à 11 s : la bulle « en train
+   d'écrire » garde toute sa durée, et si elle passe l'ouverture, la
+   constellation est déjà calculée, le toucher répond aussitôt au
+   lieu de geler l'écran sur le calcul. */
+setTimeout(function(){
+  var idle = window.requestIdleCallback || function(fn){ return setTimeout(fn, 300); };
+  idle(function(){ if(!W) resize(); }, { timeout: reduced ? 900 : 3200 });
+}, reduced ? 700 : 1950);
+function prepareTunnel(){
+  if(flight){setTimeout(prepareTunnel,500);return}
+  tunnel=tunnelTexture()
+}
+setTimeout(function(){
+  var idle = window.requestIdleCallback || function(fn){ return setTimeout(fn, 300); };
+  if(!reduced) idle(prepareTunnel, { timeout: 9000 });
+}, 11000);
 })();
 </script>
 </body>
