@@ -358,6 +358,7 @@
   .text-card.story{max-width:min(620px,100%);padding:38px 36px 34px;text-align:left}
   .text-card.story.tilt-r{transform:rotate(.45deg)}
   .text-card.story p{font-size:clamp(24px,6.2vw,28px);line-height:1.58}
+  .text-card p + p{margin-top:18px}
   @media (max-width:600px){.text-card.story{padding:32px 26px 28px}}
   .waiting{margin-top:72px;text-align:center}
   .waiting .waiting-frame{width:min(300px,78vw);aspect-ratio:4/3;margin:0 auto;display:grid;place-items:center;
@@ -984,12 +985,18 @@ function paintSpace(){
     live.push({x,y,r,col:[0,1,1,2,3,1][i%6],phase:rand()*TAU,speed:.6+rand()*2})
   }
 }
-/* Tracés stylisés, orientés séparément pour encadrer le cœur. */
+/* Tracés stylisés, orientés séparément pour encadrer le cœur.
+   Gémeaux redressés sur leurs positions relatives réelles : Castor et
+   Pollux en tête, puis les deux chaînes des jumeaux qui descendent. */
 const atlas=[
   {name:"GRANDE OURSE",w:155,h:74,
    pts:[[0,9],[26,3],[46,12],[64,29],[75,68],[126,74],[149,31]],lines:[[0,1,2,3,4,5,6,3]]},
-  {name:"CASSIOPÉE",w:137,h:58,
-   pts:[[0,22],[38,54],[66,11],[110,38],[137,0]],lines:[[0,1,2,3,4]]},
+  {name:"GÉMEAUX",w:118,h:148,
+   pts:[[65,14],[38,15],[75,46],[107,53],[86,96],[71,93],[75,125],[81,134],
+        [59,126],[52,38],[21,29],[28,64],[33,86],[34,130],[11,133]],
+   lines:[[0,2,3,4,5,6,7],[5,8],[1,9,11,12,13],[9,10],[12,14],[2,9]],
+   size:[21.5,23,12,14,12.5,16,17,14,11.5,13,14,14,12.5,19,14],
+   col:[1,3,1,0,1,2,2,1,0,1,0,1,0,2,1]},
   {name:"ORION",w:100,h:145,
    pts:[[50,0],[12,20],[82,32],[35,75],[48,70],[61,64],[20,145],[90,127],[51,85],[54,97],[5,4],[0,-9]],
    lines:[[0,1,3,4,5,2,0],[3,6],[5,7],[4,8,9],[1,10,11]]}
@@ -1034,9 +1041,9 @@ function drawMap(){
         strand(g,coords[line[j-1]],coords[line[j]],clamp(s*.78,.72,1.15),false,diffuse)
     }
     coords.forEach(([a,b],j)=>{
-      const major=i===2?(j===1||j===7):j%3===0;
-      const r=clamp(s**.46,.63,1.22)*(major?21:13+rand()*4)*(j>7?.56:1);
-      node(a,b,r,i===2&&j===1?3:j%2?0:1,major)
+      const major=c.size?c.size[j]>=19:i===2?(j===1||j===7):j%3===0;
+      const r=clamp(s**.46,.63,1.22)*(c.size?c.size[j]:(major?21:13+rand()*4)*(j>7?.56:1));
+      node(a,b,r,c.col?c.col[j]:i===2&&j===1?3:j%2?0:1,major)
     });
     if(i<2&&(H<455||W<335||(!portrait&&margin<121)||(square&&H<750)))return;
     caption(c.name,cx,cy+c.h*s*.5)
@@ -1716,6 +1723,10 @@ var MONTHS = [
     },
     "items": [
       {
+        "text": "Je me souviens en revenant de l'anniversaire d'Enzo, j'étais dans la voiture avec Timéo et Denis. Il était tard, on roulait de nuit et on parlait. On parlait de nos sentiments, de nos relations. Timéo était tout triste par rapport à ce qu'il s'était passé avec Thaïs, Denis parlait de comment il avait vécu sa rupture, et moi, je parlais de toi, d'à quel point je t'aimais. Les deux me disaient que j'étais chanceux et j'étais d'accord avec eux. Tu n'étais pas là à ce moment-là mais ce souvenir reste fortement attaché à toi. Et je voulais te le partager.",
+        "story": true
+      },
+      {
         "collage": [
           {
             "src": "assets/mars-2026-1.webp",
@@ -1762,9 +1773,9 @@ var MONTHS = [
     "color": "#e3c2ff",
     "musique": {
       "src": "assets/avril-2026-musique.mp3",
-      "titre": "Swing Lynn",
-      "artiste": "Harmless",
-      "dur": 321
+      "titre": "Me Gustas Tú",
+      "artiste": "Manu Chao",
+      "dur": 239
     },
     "items": [
       {
@@ -1785,29 +1796,37 @@ var MONTHS = [
         "captionTop": "notre premiere sortie à Paris ( la ville du sheitan mdrr )"
       },
       {
-        "src": "assets/avril-2026-3.webp",
-        "w": 1536,
-        "h": 2048,
-        "alt": "Elle debout dans une entrée, en veste de jogging rouge et pantalon noir, les mains sur les hanches",
-        "caption": "je me demande pourquoi t'avais mon jogging",
-        "centered": true
+        "text": "j'ai vécu l'un de mes meilleurs souvenirs lors de ce mois, c'était à Chartres en lumière, vous étiez tous venus me voir. Quand j'attendais pour le podium, tout le monde parlait, rigolait et au milieu de tout le monde, je te voyais. Tu me regardais avec des yeux pétillants, remplis de fierté et d'amour. J'aurais tellement aimé imprimer cette image de toi. Ton regard je ne l'oublierai jamais.",
+        "story": true
       },
       {
         "collage": [
           {
-            "src": "assets/avril-2026-4.webp",
+            "src": "assets/avril-2026-3.webp",
             "w": 1600,
             "h": 1200,
             "alt": "Photo de groupe dans une salle éclairée en violet, eux deux souriants au milieu de leurs amis, des gradins en arrière-plan"
           },
           {
-            "src": "assets/avril-2026-5.webp",
+            "src": "assets/avril-2026-4.webp",
             "w": 1200,
             "h": 1600,
             "alt": "Eux deux enlacés et souriants dans la même salle éclairée en violet, lui en t-shirt rouge avec une médaille autour du cou"
           }
         ],
         "captionTop": "chartres en lumière ♥️"
+      },
+      {
+        "text": "Après, nous avons dû nous dire au revoir car je partais en vacances à Barcelone. C'était notre premier moment à distance, je découvrais ce sentiment de manque ou même de jalousie, mais au final cette semaine a été tellement bénéfique pour notre couple. Car quand nous nous sommes revus, nous étions tellement plus fusionnels. Nous n'avions plus aucune gêne et je me sentais tellement plus proche de toi. C'est à partir de ce moment que nous sommes devenus de vrais meilleurs amis en plus d'être déjà amoureux l'un de l'autre.",
+        "story": true
+      },
+      {
+        "src": "assets/avril-2026-5.webp",
+        "w": 1536,
+        "h": 2048,
+        "alt": "Elle debout dans une entrée, en veste de jogging rouge et pantalon noir, les mains sur les hanches",
+        "caption": "je me demande pourquoi t'avais mon jogging",
+        "centered": true
       },
       {
         "collage": [
@@ -1932,6 +1951,10 @@ var MONTHS = [
     },
     "items": [
       {
+        "text": "le 07 juin, j'ai passé toute la journée avec toi et ta famille pour ton anniversaire, et je me souviens que ta maman avait dit que je faisais partie de ta famille. C'était tellement touchant et ça m'avait vraiment touché. Et après il y a eu ta fête, tu étais tellement jolie dans ta robe scintillante, une vraie reine.",
+        "story": true
+      },
+      {
         "collage": [
           {
             "src": "assets/juin-2026-1.webp",
@@ -1984,6 +2007,10 @@ var MONTHS = [
         ],
         "variant": "8",
         "captionTop": "l'anniversaire de ma chérie ♥️♥️"
+      },
+      {
+        "text": "Après il y a eu le bac, c'était un peu stressant mais dès qu'il s'est terminé, on s'est mis à enchaîner des soirées. C'était trop cool, on ne dormait plus, on était fatigués, mais qu'est-ce qu'on s'amusait. Il y avait la coupe du monde en même temps, c'était exceptionnel.",
+        "story": true
       }
     ]
   },
@@ -2050,6 +2077,10 @@ var MONTHS = [
         "captionTop": "bal de promo 🪩"
       },
       {
+        "text": "On passait nos derniers moments à Chartres, avec nos amis de Marceau.",
+        "story": true
+      },
+      {
         "collage": [
           {
             "src": "assets/juillet-2026-8.webp",
@@ -2089,6 +2120,10 @@ var MONTHS = [
           }
         ],
         "variant": "6"
+      },
+      {
+        "text": "Ensuite on est partis en vacances tous les deux, c'était la première fois que je faisais ça, et c'était tellement cool. J'avais l'impression de découvrir ton enfance à Douarnenez. J'étais trop content de rencontrer tes grands-parents, tes tontons et tata, tes cousins, bref toute ma belle famille. J'ai tellement aimé ces vacances, tu ne t'en rends pas compte, mais tu m'as fait passer l'un des plus beaux mois de juillet de toute ma vie.",
+        "story": true
       },
       {
         "collage": [
@@ -2221,6 +2256,10 @@ var MONTHS = [
     },
     "items": [
       {
+        "text": "À peine rentrés de vacances, on repartait déjà. Après la mer, la montagne hihihi",
+        "story": true
+      },
+      {
         "collage": [
           {
             "src": "assets/aout-2026-1.webp",
@@ -2302,6 +2341,10 @@ var MONTHS = [
       "dur": 44
     },
     "items": [
+      {
+        "text": "Pas le mois le plus facile après tout ce qu'on avait vécu, mais j'en garde quand même de très bons souvenirs, comme notre câlin en sortant de la gare, ma rencontre avec tes amis, ta surprise. On était encore plus proches à chaque fois qu'on se voyait.",
+        "story": true
+      },
       {
         "collage": [
           {
@@ -2509,6 +2552,10 @@ var MONTHS = [
     },
     "items": [
       {
+        "text": "C'est le mois où j'ai eu 18 ans hihi. Malheureusement tu ne pouvais pas être là mais j'étais content que tu m'aies appelé et je trouvais trop mignon le fait que tu voulais absolument être la première à me le souhaiter (et ça a été le cas je t'ai entendu hihi). La semaine d'après quand on s'est vus, j'ai pu pour la première fois aller en boîte avec toi et c'était trop cool. Avec Tilio (j'adore ce mec) et Florence. J'ai trop hâte d'y retourner en janvier ça va être trop cool.\n\nEt après on est allés passer notre week-end de rêve au parc Astérix !!!",
+        "story": true
+      },
+      {
         "collage": [
           {
             "src": "assets/novembre-2026-1.webp",
@@ -2650,7 +2697,12 @@ var MONTHS = [
       "artiste": "Wham!",
       "dur": 267
     },
-    "items": []
+    "items": [
+      {
+        "text": "On arrive au bout de l'année 2026, de notre première année tous les deux.\n\nAu moment où j'écris cela, décembre n'est pas terminé, mais il est déjà exceptionnel. J'ai trop aimé aller au marché de Noël avec toi, fêter mon anniversaire avec toi, et je remercie encore ta maman de m'avoir invité pour un deuxième Noël hihi. J'ai tellement hâte de passer le nouvel an avec toi mon amour.\n\nHier, quand on dormait ensemble, tu m'as dit que tu avais peur de me perdre, de ne pas passer ta vie avec moi. Ça tombe bien car moi aussi, je veux te garder jusqu'à la fin de ma vie. Tu n'as pas à t'inquiéter pour le futur car, je te le promets, il sera merveilleux.",
+        "story": true
+      }
+    ]
   }
 ];
 
@@ -3436,9 +3488,13 @@ function fillMonth(m){
       var card = document.createElement("div");
       card.className = "text-card" + (raw.story
         ? " story" + (storyCount++ % 2 ? " tilt-r" : "") : "");
-      var p = document.createElement("p");
-      p.textContent = raw.text;
-      card.appendChild(p);
+      /* une ligne vide dans le texte = nouveau paragraphe,
+         toujours dans la même carte */
+      raw.text.split(/\n\s*\n/).forEach(function(paragraphe){
+        var p = document.createElement("p");
+        p.textContent = paragraphe.trim();
+        card.appendChild(p);
+      });
       fig.appendChild(card);
     } else if (raw.collage){
       /* photos superposées, même variante qu'en V1, légende dessous */
