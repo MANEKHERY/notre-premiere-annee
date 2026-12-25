@@ -335,6 +335,11 @@
   .memory.single img{display:block;width:min(74vw,360px);height:auto}
   .memory.single.tall img{width:min(62vw,300px)}
   .memory.single.wide img{width:min(86vw,520px)}
+  /* vidéo muette d'un mois : même cadre que les photos seules, sans légende */
+  .memory.video-memory{align-items:center}
+  .memory.video-memory .print .frame{padding:10px 10px 34px;cursor:pointer}
+  .memory.video-memory video{display:block;width:min(62vw,300px);height:auto;
+    aspect-ratio:9/16;object-fit:cover;background:#0b0e2a}
   .memory .caption.long{font-size:clamp(22.5px,6vw,26px)}
   .memory.collage-memory{align-items:stretch}
   .collage-stack{position:relative;width:min(100%,760px);margin:0 auto}
@@ -458,6 +463,17 @@
   .collage-stack.collage-7b > .print:nth-child(5) { left: 2%; top: 49.5%; width: 47%; transform: rotate(-1.5deg); z-index: 5; }
   .collage-stack.collage-7b > .print:nth-child(6) { left: 51%; top: 53.2%; width: 48.5%; transform: rotate(1.7deg); z-index: 6; }
   .collage-stack.collage-7b > .print:nth-child(7) { left: 21%; top: 75.7%; width: 58%; transform: rotate(-1.4deg); z-index: 7; }
+  /* decembre 2026 : sept portraits, six en 3/4 en trois rangees de
+     deux puis le selfie 9/16 centre dessous ; recouvrements courts,
+     seulement le bas des cadres, les visages restent entiers */
+  .collage-stack.collage-7c { aspect-ratio: 100 / 278; }
+  .collage-stack.collage-7c > .print:nth-child(1) { left: .5%; top: 0; width: 49%; transform: rotate(-2.1deg); z-index: 2; }
+  .collage-stack.collage-7c > .print:nth-child(2) { left: 50.5%; top: 1.1%; width: 49%; transform: rotate(1.6deg); z-index: 1; }
+  .collage-stack.collage-7c > .print:nth-child(3) { left: 1%; top: 21.6%; width: 48.5%; transform: rotate(1.5deg); z-index: 3; }
+  .collage-stack.collage-7c > .print:nth-child(4) { left: 51%; top: 22.7%; width: 48.5%; transform: rotate(-1.6deg); z-index: 4; }
+  .collage-stack.collage-7c > .print:nth-child(5) { left: 1.5%; top: 43.2%; width: 48%; transform: rotate(-1.5deg); z-index: 5; }
+  .collage-stack.collage-7c > .print:nth-child(6) { left: 50.5%; top: 44.2%; width: 49%; transform: rotate(1.7deg); z-index: 6; }
+  .collage-stack.collage-7c > .print:nth-child(7) { left: 24%; top: 65.5%; width: 52%; transform: rotate(-1.4deg); z-index: 7; }
   .collage-stack.collage-10 { aspect-ratio: 100 / 248; }
   .collage-stack.collage-10 > .print:nth-child(1) { left: 1%; top: 0; width: 43%; transform: rotate(-2.1deg); z-index: 2; }
   .collage-stack.collage-10 > .print:nth-child(2) { left: 55%; top: 1.6%; width: 43%; transform: rotate(1.6deg); z-index: 1; }
@@ -1497,8 +1513,10 @@ function fly(t){
      {text}                       souvenir ecrit, sans photo
      {text,story:true}            paragraphe de la petite histoire du
                                   mois, alterne avec les images
-   Decembre 2026 : items vide pour l'instant, page en attente,
-   Last Christmas deja en place. */
+     {video,poster,w,h}           video muette en boucle, meme cadre
+                                  que les photos, sans legende
+   Decembre 2026 : son histoire, sa video muette, puis ses
+   sept photos en collage sans legende, Last Christmas. */
 var MONTHS = [
   {
     "name": "décembre 2025",
@@ -2701,6 +2719,59 @@ var MONTHS = [
       {
         "text": "On arrive au bout de l'année 2026, de notre première année tous les deux.\n\nAu moment où j'écris cela, décembre n'est pas terminé, mais il est déjà exceptionnel. J'ai trop aimé aller au marché de Noël avec toi, fêter mon anniversaire avec toi, et je remercie encore ta maman de m'avoir invité pour un deuxième Noël hihi. J'ai tellement hâte de passer le nouvel an avec toi mon amour.\n\nHier, quand on dormait ensemble, tu m'as dit que tu avais peur de me perdre, de ne pas passer ta vie avec moi. Ça tombe bien car moi aussi, je veux te garder jusqu'à la fin de ma vie. Tu n'as pas à t'inquiéter pour le futur car, je te le promets, il sera merveilleux.",
         "story": true
+      },
+      {
+        "video": "assets/decembre-2026-video.mp4",
+        "poster": "assets/decembre-2026-video-poster.jpg",
+        "w": 360,
+        "h": 640
+      },
+      {
+        "collage": [
+          {
+            "src": "assets/decembre-2026-1.webp",
+            "w": 1536,
+            "h": 2048,
+            "alt": "Elle en doudoune bleue, souriante devant une maison et un jardin décorés de guirlandes et d'illuminations de Noël à la tombée de la nuit"
+          },
+          {
+            "src": "assets/decembre-2026-2.webp",
+            "w": 1536,
+            "h": 2048,
+            "alt": "Gros plan d'eux deux enlacés, elle les yeux fermés la joue contre lui, en sweat bleu clair"
+          },
+          {
+            "src": "assets/decembre-2026-3.webp",
+            "w": 1536,
+            "h": 2048,
+            "alt": "Eux deux enlacés en intérieur, elle les yeux fermés derrière lui, une grande horloge murale derrière eux"
+          },
+          {
+            "src": "assets/decembre-2026-4.webp",
+            "w": 1565,
+            "h": 2048,
+            "alt": "Lui au premier plan en sweat bleu, elle derrière lui souriante en sweat bleu clair, un rideau doré dans la pièce derrière eux"
+          },
+          {
+            "src": "assets/decembre-2026-5.webp",
+            "w": 1513,
+            "h": 2048,
+            "alt": "Elle assise dans une cuisine en sweat bleu clair, souriante, une autre fille à moitié cachée derrière elle"
+          },
+          {
+            "src": "assets/decembre-2026-6.webp",
+            "w": 1536,
+            "h": 2048,
+            "alt": "Gros plan déformé de son visage en grand angle, ses grands yeux bleus tout près de l'appareil"
+          },
+          {
+            "src": "assets/decembre-2026-7.webp",
+            "w": 1080,
+            "h": 1920,
+            "alt": "Selfie d'elle tirant la langue, lui la tête posée sur son épaule les yeux fermés, un mur de photos derrière eux"
+          }
+        ],
+        "variant": "7c"
       }
     ]
   }
@@ -3151,7 +3222,7 @@ function finishTravel(back){
 }
 function backToConstellation(){
   if(travelling||!inMonth)return;
-  travelling=true;stopAudio();closeLightbox();$("month").inert=true;
+  travelling=true;stopAudio();pauseMonthVideo();closeLightbox();$("month").inert=true;
   $("back").classList.remove("show");$("back").inert=true;$("player").classList.remove("show");$("month").classList.remove("on");
   if(reduced){arrive(true);finishTravel(true)}
   else startWarp(-1)
@@ -3458,6 +3529,13 @@ function captionEl(text){
   return cap;
 }
 
+/* quitter un mois met sa vidéo muette en pause, proprement */
+function pauseMonthVideo(){
+  document.querySelectorAll("#memories video").forEach(function(v){
+    v.pause();
+  });
+}
+
 function fillMonth(m){
   setupMusic(m);
   var box = $("memories");
@@ -3509,6 +3587,60 @@ function fillMonth(m){
       });
       fig.appendChild(stack);
       if (raw.captionTop) fig.appendChild(captionEl(raw.captionTop));
+
+    } else if (raw.video){
+      /* vidéo muette du mois, dans le même cadre que les photos,
+         sans légende ; elle tourne en boucle quand elle est à
+         l'écran, un toucher la met en pause ou la relance, et
+         quitter le mois la met en pause (backToConstellation).
+         Elle n'a pas de piste audio, la musique du mois reste
+         la seule à sonner. */
+      fig = document.createElement("figure");
+      fig.className = "memory single video-memory";
+      var print = document.createElement("div");
+      print.className = "print";
+      var frame = document.createElement("span");
+      frame.className = "frame";
+      var video = document.createElement("video");
+      video.src = raw.video;
+      if (raw.poster) video.poster = raw.poster;
+      if (raw.w && raw.h){ video.width = raw.w; video.height = raw.h; }
+      video.muted = true;
+      video.defaultMuted = true;
+      video.setAttribute("muted", "");
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.preload = "metadata";
+      video.setAttribute("aria-label", "Vidéo de décembre 2026, sans le son");
+      if (reduced){
+        video.controls = true;
+      } else {
+        var userPaused = false;
+        video.autoplay = true;
+        video.addEventListener("click", function(){
+          if (video.paused){
+            userPaused = false;
+            video.play().catch(function(){});
+          } else {
+            userPaused = true;
+            video.pause();
+          }
+        });
+        if ("IntersectionObserver" in window){
+          var io = new IntersectionObserver(function(entries){
+            entries.forEach(function(entry){
+              if (entry.isIntersecting && inMonth && !userPaused)
+                video.play().catch(function(){});
+              else if (!entry.isIntersecting) video.pause();
+            });
+          }, { threshold: 0.25 });
+          io.observe(video);
+        }
+      }
+      frame.appendChild(video);
+      print.appendChild(frame);
+      fig.appendChild(print);
     } else {
       /* photo seule, centrée, légende dessous */
       fig = document.createElement("figure");
