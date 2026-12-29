@@ -38,7 +38,7 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{
-    background:#010208;
+    background:#04061a;
     color:var(--ink);
     font-family:var(--sans);
     overflow:hidden;
@@ -62,7 +62,7 @@
      découverte au bord, voile du voyage compris. */
   #sky-wrap #space,#sky-wrap #sky{width:calc(100% + 24px);height:calc(100% + 24px);inset:-12px}
   #sky-mid,#sky-soft,#veil{opacity:0}
-  #vignette{background:radial-gradient(ellipse at 50% 48%,transparent 46%,#00021430 84%,#01020980 105%)}
+  #vignette{background:radial-gradient(ellipse at 50% 48%,transparent 52%,#00021424 86%,#01020966 105%)}
   #lids{z-index:30;pointer-events:none;visibility:hidden}
   #lids.on{visibility:visible}
   #lid-top,#lid-bottom{position:absolute;left:-12%;width:124%;height:100%;
@@ -122,7 +122,7 @@
   #dust{pointer-events:none;opacity:0;transition:opacity 1.45s ease}
   #dust.show{opacity:1}
   .thread{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-  .thread-glow{stroke:#ffcf98;stroke-width:10;stroke-opacity:.12;filter:blur(3.2px)}
+  .thread-glow{stroke:#ffcf98;stroke-width:8;stroke-opacity:.10;filter:blur(1.6px)}
   .thread-core{stroke:url(#thread-light);stroke-width:var(--wire)}
   .star,.star-label{cursor:pointer;touch-action:manipulation;outline:none}
   .star:focus-visible,.star:focus{outline:none}
@@ -136,9 +136,27 @@
   .star.lit.dim .glow{opacity:.7}
   .spike{transform:scale(.6);opacity:.2;transition:opacity .5s, transform .55s}
   .lit .spike{opacity:1;transform:scale(1)}
-  .star .halo-outer{opacity:.22}
-  .star.present .halo-outer{animation:breath 4s ease-in-out infinite alternate}
-  @keyframes breath{from{opacity:.08}to{opacity:.36}}
+  .star .halo-outer{opacity:.22;transform-box:fill-box;transform-origin:center;will-change:transform,opacity}
+  .star.present .halo-outer{animation:breath 4s cubic-bezier(.37,0,.63,1) infinite alternate}
+  @keyframes breath{from{opacity:.10;transform:scale(.90)}to{opacity:.46;transform:scale(1.12)}}
+  .star.present.dim .halo-outer{animation-name:breath-dim}
+  @keyframes breath-dim{from{opacity:.07;transform:scale(.93)}to{opacity:.30;transform:scale(1.07)}}
+  .star.present.future .halo-outer{animation-name:breath-gold}
+  @keyframes breath-gold{from{opacity:.12;transform:scale(.88)}to{opacity:.56;transform:scale(1.16)}}
+  /* Scintillation douce et déphasée : chaque étoile principale devient
+     progressivement plus lumineuse puis moins, à son propre rythme
+     (durée et phase posées en ligne à la construction). Le halo grandit
+     et s'atténue en même temps que l'éclat du cœur, dont la taille
+     varie à peine, pour casser l'effet de point dur. Halo bleuté pour
+     les mois, doré pour le futur, décembre 2026 toujours pâle mais
+     visiblement vivant. Lent, jamais guirlande. */
+  .star .core{transform-box:fill-box;transform-origin:center;will-change:transform,opacity}
+  .star.present .core{animation:scintillate var(--tw-dur,3.4s) cubic-bezier(.37,0,.63,1) var(--tw-delay,0s) infinite alternate}
+  @keyframes scintillate{from{opacity:.82;transform:scale(.962)}to{opacity:1;transform:scale(1.04)}}
+  .star.present.dim .core{animation-name:scintillate-dim}
+  @keyframes scintillate-dim{from{opacity:.72;transform:scale(.972)}to{opacity:.95;transform:scale(1.028)}}
+  .star.present.future .core{animation-name:scintillate-gold}
+  @keyframes scintillate-gold{from{opacity:.84;transform:scale(.955)}to{opacity:1;transform:scale(1.052)}}
   .star-label{font:400 var(--label-size) var(--hand);fill:#d5e4fa;
     paint-order:stroke;stroke:#04091f66;stroke-width:1.8px;stroke-linejoin:round;
     opacity:0;transform:translateY(7px);transition:opacity .8s,transform .9s,fill .32s;pointer-events:none}
@@ -797,7 +815,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var $ = function(id){ return document.getElementById(id); };
 
-/* Ciel procédural. Une graine stable évite de changer de ciel à chaque rotation. */
+/* Ciel entièrement recodé, sans aucune image de fond : bande de Voie
+   lactée procédurale, champ d'étoiles net à la résolution de l'écran
+   et semis scintillant animé par-dessus. Une graine stable évite de
+   changer de ciel à chaque rotation. */
 const TAU=Math.PI*2, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 function ease(x){x=clamp(x);return x*x*(3-2*x)}
 function ramp(a,b,t){return ease((t-a)/(b-a))}
@@ -805,7 +826,7 @@ function randomStream(seed){
   return function(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296 }
 }
 const canvas=$("sky"), ctx=canvas.getContext("2d"), space=$("space"), map=$("map"), dust=$("dust");
-let W=0,H=0,D=1,S=0,topY=0,live=[],twinkles=[],letterStars=[],meteors=[],nextMeteor=0;
+let W=0,H=0,D=1,S=0,topY=0,live=[],fine=[],heartLive=[],twinkles=[],letterStars=[],meteors=[],nextMeteor=0,fineQuality=1;
 let skyRunning=false,frame=0,lastT=0,parX=0,parY=0,targetX=0,targetY=0,opening=0,flight=null;
 function surface(w,h){
   const c=document.createElement("canvas");c.width=w;c.height=h;return c;
@@ -936,70 +957,199 @@ function fbm(x,y,n=6){
   }
   return s
 }
-function nebula(w,h){
-  const k=Math.min(.83,Math.sqrt(360000/(w*h))),n=surface(Math.ceil(w*k),Math.ceil(h*k));
-  const g=n.getContext("2d"),im=g.createImageData(n.width,n.height),p=im.data;
-  let j=0;
-  for(let y=0;y<n.height;y++)for(let x=0;x<n.width;x++){
-    const u=x/n.width,v=y/n.height,px=u*5.2+12,py=v*4.4+19;
-    const t=fbm(px*.76,py*.78,4)-.45,b=fbm(px*1.5+3*t,py*1.4+t,7);
-    const f=fbm(px*4.5+3*b,py*4+2*t,5);
-    const h=v-.91+u*.86+.091*Math.sin(7*u+1)+.26*t+.105*(b-.5);
-    const band=Math.exp(-10*h*h),core=Math.exp(-72*h*h),rift=Math.exp(-410*(h+.16*(f-.5))**2);
-    const edge=clamp(2.6*Math.hypot(u-.5,v-.48),.17,1);
-    const billow=Math.pow(clamp((b-.16)*1.47+.4*(f-.42)),2);
-    const gas=(band*.32+core*.95)*(billow*.94+.06)*(1-rift*.83)*(.22+.88*edge);
-    const red=clamp(.8-u+.46*Math.sin(u*10+1.6)+.5*t);
-    const halo=Math.exp(-9*((u-.21)**2+(v-.75)**2)),ice=Math.exp(-13*((u-.86)**2+(v-.21)**2));
-    const a=clamp(b-.26)*edge, mist=(.5+t)*band;
-    // Une seconde bande diffuse, plus chaude, rejoint la nébuleuse en son centre.
-    const delta=v-.14-.68*u-.14*Math.sin(6*u-1.6)+.28*t+.17*(f-.5);
-    const gold=Math.exp(-22*delta*delta)*(.09+billow)*(.27+.77*f);
-    const fold=Math.exp(-150*(delta+.096*(b-.5))**2)*billow;
-    const silk=(.6*gold+.54*fold)*(.37+f);
-    p[j++]=3+8*a+14*halo+9*mist+gas*(47+137*red)+silk*74;
-    p[j++]=6+14*a+5*halo+12*ice+15*mist+gas*(89-12*red)+silk*48;
-    p[j++]=20+28*a+20*halo+26*ice+39*mist+gas*(164-22*red)+silk*56;
-    p[j++]=255
+/* ------------------------------------------------------------------
+   Ciel recodé d'après la photo de référence, sans l'utiliser.
+   Fond noir bleuté profond, bande diffuse de Voie lactée en diagonale
+   (gris bleuté peu saturé, texture granuleuse, zones sombres
+   d'absorption, noyau plus lumineux décalé à droite), et un champ de
+   dizaines de milliers d'étoiles fines dessinées point par point à la
+   résolution exacte de l'écran : aucun halo flou, aucune gommette,
+   aucun rééchantillonnage, donc aucun flou possible sur téléphone.
+   ------------------------------------------------------------------ */
+function bandCenter(u){return .71-.30*u+.028*Math.sin(u*5.1+1.2)}
+function bandWidth(u){return .16+.09*u+.04*noise(u*4.6+9.3,3.7)}
+/* Poussière interstellaire : filaments sombres allongés le long de la
+   bande, plus un rift secondaire décalé. 0 = ciel clair, 1 = absorption
+   totale. La même fonction éteint le gaz et raréfie les étoiles, comme
+   sur la photo où les zones sombres sont aussi des zones sans étoiles. */
+function dustAt(u,v){
+  const d=v-bandCenter(u);
+  const lane=fbm(u*7.5+80,(d+.015)*10+30,4);
+  const rift=noise(u*10+140,(d-.055)*16+70);
+  return clamp(ramp(.62,.86,lane)*Math.exp(-(((d+.01)/.11)**2))
+    +.45*ramp(.70,.92,rift)*Math.exp(-(((d-.055)/.13)**2)));
+}
+/* Le gaz seul, calculé en basse résolution puis étiré : c'est la seule
+   couche diffuse, et elle est ditherée pixel par pixel pour casser tout
+   dégradé lisse. Les étoiles nettes par-dessus portent la texture. */
+function paintNebula(g,w,h,rand){
+  const nw=Math.round(clamp(w/3,180,540)),nh=Math.round(h*nw/w);
+  const layer=surface(nw,nh),lg=layer.getContext("2d"),im=lg.createImageData(nw,nh),px=im.data;
+  for(let y=0,k=0;y<nh;y++){
+    const v=(y+.5)/nh;
+    for(let x=0;x<nw;x++,k+=4){
+      const u=(x+.5)/nw,d=v-bandCenter(u),width=bandWidth(u);
+      const env=Math.exp(-.85*((d/width)**2));
+      const fil=fbm(u*6.5+13,v*6.5-4,5);
+      const streak=fbm(u*3.2+40,v*15+8,4);
+      const glow=env*(.30+.95*fil)*(.5+.75*streak);
+      const core=Math.exp(-(((u-.94)*1.5)**2+((v-.415)*2.4)**2));
+      const pink=env*ramp(.60,.85,fbm(u*5+210,v*5+60,3));
+      const dim=1-.55*dustAt(u,v)*clamp(env*1.5);
+      const grain=(rand()-.5)*7;
+      px[k]  =(3+2*(1-v) +glow*26+core*30+pink*26)*dim+grain;
+      px[k+1]=(6+4*(1-v) +glow*34+core*26+pink*13)*dim+grain;
+      px[k+2]=(14+10*(1-v)+4*streak+glow*52+core*40+pink*30)*dim+grain;
+      px[k+3]=255;
+    }
   }
-  g.putImageData(im,0,0);return n
+  lg.putImageData(im,0,0);
+  g.save();g.imageSmoothingEnabled=true;
+  try{g.imageSmoothingQuality="high"}catch(e){}
+  g.drawImage(layer,0,0,w,h);g.restore();
+}
+/* Le champ d'étoiles, point par point dans un tampon à la taille exacte
+   en pixels physiques, puis posé sans lissage : chaque étoile est un
+   point net d'un pixel d'écran, quelques-unes deux, rares croix d'un
+   pixel. Magnitudes en loi de puissance, densité renforcée dans la
+   bande, raréfiée dans les zones de poussière, bleu blanc dominant,
+   rose et violet très subtils dans la bande, ambre rare. Un second
+   semis de grains quasi invisibles donne la texture granuleuse de la
+   poussière d'étoiles non résolue, comme sur la photo. */
+const starPalette=[[175,205,245],[212,228,250],[255,244,230],[238,205,222],[208,198,238],[255,214,160]];
+function paintStars(g,w,h,rand){
+  const dw=Math.round(w*D),dh=Math.round(h*D);
+  const layer=surface(dw,dh),lg=layer.getContext("2d"),im=lg.createImageData(dw,dh),px=im.data;
+  function plot(x,y,c,b){
+    if(x<0||y<0||x>=dw||y>=dh)return;
+    const k=(y*dw+x)*4;
+    px[k]=Math.min(255,px[k]+c[0]*b);
+    px[k+1]=Math.min(255,px[k+1]+c[1]*b);
+    px[k+2]=Math.min(255,px[k+2]+c[2]*b);
+    px[k+3]=255;
+  }
+  const total=Math.round(clamp(w*h*D*D/26,20000,80000));
+  for(let i=0;i<total;i++){
+    const inBand=rand()<.52,u=rand();
+    let v;
+    if(inBand){
+      const gauss=(rand()+rand()+rand()-1.5)/1.5;
+      v=bandCenter(u)+gauss*bandWidth(u)*1.05;
+      if(v<0||v>1)continue;
+      if(rand()<dustAt(u,v)*.75)continue;
+    }else v=rand();
+    const mag=Math.pow(rand(),2.35);
+    let b=(.07+.78*mag)*(inBand?.92:.78);
+    const pick=rand();
+    const c=starPalette[pick<.34?0:pick<.62?1:pick<.80?2:pick<(inBand?.90:.86)?3:pick<.965?4:5];
+    const x=Math.floor(u*dw),y=Math.floor(v*dh);
+    plot(x,y,c,b);
+    if(mag>.62){plot(x+1,y,c,b*.55);plot(x,y+1,c,b*.55)}
+    if(mag>.80){plot(x-1,y,c,b*.4);plot(x,y-1,c,b*.4)}
+    if(mag>.93){plot(x+2,y,c,b*.2);plot(x-2,y,c,b*.2);plot(x,y+2,c,b*.2);plot(x,y-2,c,b*.2)}
+  }
+  const grains=Math.round(total*.6);
+  for(let i=0;i<grains;i++){
+    const u=rand(),gauss=(rand()+rand()+rand()-1.5)/1.5;
+    const v=bandCenter(u)+gauss*bandWidth(u)*.95;
+    if(v<0||v>1)continue;
+    if(rand()<dustAt(u,v)*.8)continue;
+    const pick=rand();
+    const c=pick<.55?starPalette[1]:pick<.75?starPalette[3]:pick<.92?starPalette[4]:starPalette[2];
+    plot(Math.floor(u*dw),Math.floor(v*dh),c,.02+.11*Math.pow(rand(),2));
+  }
+  lg.putImageData(im,0,0);
+  g.save();g.globalCompositeOperation="lighter";g.imageSmoothingEnabled=false;
+  g.drawImage(layer,0,0,w,h);g.restore();
 }
 function paintSpace(){
-  const w=W+24,h=H+24,g=fit(space,w,h,D),rand=randomStream(27182),n=nebula(w,h);
-  g.drawImage(n,0,0,w,h);g.globalCompositeOperation="lighter";
-  let area=w*h;
-  for(let i=0;i<Math.min(29000,area*.022);i++){
-    let u=rand(),v=rand();
-    const lane=i%3!==0;
-    if(lane)v=.91-.86*u-.091*Math.sin(7*u+1)+(rand()+rand()+rand()-1.5)*.24;
-    if(v<0||v>1)continue;
-    const r=(.32+Math.pow(rand(),5)*1.04)*(lane?.77:1);
-    g.globalAlpha=(lane?.45:.76)*(.25+.75*rand());
-    g.fillStyle=i%8?"#cce2ff":"#ffdeb4";g.fillRect(u*w,v*h,r,r)
-  }
-  for(let i=0;i<Math.min(3000,area/570);i++){
-    const x=rand()*w,y=rand()*h,r=rand()**3*1.03+.25;
-    g.globalAlpha=.3+.65*rand();
-    if(r>.9)starLight(g,x,y,r*7,i%4);
-    else point(g,x,y,r,i%6?"#cfddff":"#ffdbb4")
-  }
-  // Quelques petites concentrations de lumière traversent le champ entier.
+  const w=W+24,h=H+24,g=fit(space,w,h,D),rand=randomStream(27182);
+  g.fillStyle="#04061a";g.fillRect(0,0,w,h);
+  paintNebula(g,w,h,randomStream(9182));
+  /* Assise à peine perceptible derrière le cœur pour la lisibilité des
+     libellés ; les étoiles sont posées après, donc restent nettes. */
+  const seat=g.createRadialGradient(w/2,h*.5,0,w/2,h*.5,Math.max(w,h)*.62);
+  seat.addColorStop(0,"rgba(2,4,16,.12)");
+  seat.addColorStop(.55,"rgba(2,4,16,.04)");
+  seat.addColorStop(1,"rgba(2,4,16,0)");
+  g.fillStyle=seat;g.fillRect(0,0,w,h);
+  paintStars(g,w,h,rand);
+  g.globalCompositeOperation="lighter";
+  const area=w*h;
+  // Rares étoiles repères bleu blanc, halos courts et resserrés.
   const mistRand=randomStream(1679);
-  for(let i=0;i<clamp(area/16500,22,125);i++){
-    const x=mistRand()*w,y=mistRand()*h,r=9+mistRand()**2*14;
-    const col=[1,0,2,1,3,5][i%6];
-    g.globalAlpha=.48+.42*mistRand();
-    starLight(g,x,y,r,col,r>16?1:0);
-    if(i%3===0)scatter(g,x,y,32+r*1.6,mistRand,col===3?.65:.12)
+  for(let i=0;i<clamp(area/95000,4,15);i++){
+    const x=mistRand()*w,y=mistRand()*h,r=3.6+mistRand()**2*5.6;
+    const col=[1,0,1,2,1,5][i%6];
+    g.globalAlpha=.13+.26*Math.pow((r-3.6)/5.6,1.3)+.05*mistRand();
+    starLight(g,x,y,r,col,r>10?1:0)
   }
   g.globalAlpha=1;
+  /* Étoiles repères vivantes : elles pulsent franchement, en éclat et
+     en taille, chacune à son rythme. */
   live=[];
-  for(let i=0;i<clamp(area/3500,100,410);i++){
-    const r=2.8+rand()**5*10;
+  for(let i=0;i<clamp(area/6500,48,170);i++){
+    const depth=Math.pow(rand(),2.1);
+    const r=2.4+Math.pow(depth,1.5)*6.8;
     const x=rand()*w-12,y=rand()*h-12;
-    if(r>10&&Math.hypot((x-W/2)/2.8,y-topY-S*.5)<.082*S)continue;
-    live.push({x,y,r,col:[0,1,1,2,3,1][i%6],phase:rand()*TAU,speed:.6+rand()*2})
+    if(depth>.7&&Math.hypot((x-W/2)/2.8,y-topY-S*.5)<.09*S)continue;
+    live.push({x,y,r,depth,col:depth>.86?(i%3?2:3):depth>.38?1:0,
+      phase:rand()*TAU,speed:.55+Math.pow(depth,1.2)*1.3+rand()*.5})
   }
+  /* Semis fin scintillant, le cœur de l'effet : des milliers d'étoiles
+     par-dessus le champ fixe, densifiées le long de la bande, éteintes
+     dans la poussière, bleu blanc dominant, rose et violet subtils,
+     ambre rare. Chaque étoile devient progressivement plus lumineuse
+     puis moins, en continu et à son propre rythme, entourée d'un petit
+     halo de lumière teinté comme elle qui grandit et s'atténue avec
+     l'éclat : aucun point dur, aucune micro-croix nette. C'est ce
+     scintillement doux qui intègre les éléments au ciel. */
+  fine=[];
+  const fineCount=Math.round(clamp(area/130,1500,4500));
+  for(let i=0;i<fineCount;i++){
+    const inBand=i%20<11,u=rand();
+    let v,dim=1;
+    if(inBand){
+      const gauss=(rand()+rand()+rand()-1.5)/1.5;
+      v=bandCenter(u)+gauss*bandWidth(u)*1.05;
+      if(v<-.02||v>1.02)continue;
+      dim=1-.72*dustAt(u,clamp(v));
+    }else v=rand();
+    const depth=Math.pow(rand(),2.6);
+    const pick=rand();
+    fine.push({x:u*w-12,y:v*h-12,depth,
+      r:.38+Math.pow(depth,1.3)*1.05,
+      base:(.38+.62*Math.pow(depth,1.1))*(.7+.3*rand())*dim,
+      col:pick<.34?0:pick<.62?1:pick<.80?2:pick<.90?3:pick<.965?4:5,
+      phase:rand()*TAU,speed:.68+rand()*1.45+depth*.45})
+  }
+  fine.sort((a,b)=>a.col-b.col);
+}
+const fineColors=["#afcdf5","#d4e4fa","#fff4e6","#eecde0","#d0c6ee","#ffd6a0"];
+/* Halo doux du semis fin, pré-rendu une fois par teinte : un cœur minuscule
+   presque blanc, puis une auréole teintée comme l'étoile qui décroît en
+   douceur jusqu'à disparaître, sans aucun bord net. Dessiné en image à
+   chaque image, il reste léger même pour des milliers d'étoiles. */
+const softHalos=starPalette.map(c=>{
+  const s=surface(64,64),g=s.getContext("2d");
+  const q=g.createRadialGradient(32,32,0,32,32,32);
+  const tint=a=>"rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";
+  q.addColorStop(0,"rgba(255,255,255,.98)");
+  q.addColorStop(.07,tint(.92));
+  q.addColorStop(.16,tint(.52));
+  q.addColorStop(.32,tint(.22));
+  q.addColorStop(.55,tint(.075));
+  q.addColorStop(.8,tint(.018));
+  q.addColorStop(1,tint(0));
+  g.fillStyle=q;g.fillRect(0,0,64,64);return s;
+});
+/* Courbe d'éclat organique : deux sinusoïdes décalées donnent une montée
+   et une descente continues, sans palier ni saut, et le lissage final
+   adoucit encore les sommets et les creux. Renvoie 0 au plus faible,
+   1 au plus lumineux, pour l'opacité comme pour la taille du halo. */
+function softGlow(phase){
+  const osc=.5+.5*(.72*Math.sin(phase)+.28*Math.sin(phase*1.7+1.3));
+  return osc*osc*(3-2*osc);
 }
 /* Tracés stylisés, orientés séparément pour encadrer le cœur.
    Gémeaux redressés sur leurs positions relatives réelles : Castor et
@@ -1047,7 +1197,7 @@ function drawMap(){
     dots.globalAlpha=.94;
     starLight(dots,x,y,r,col,beam);
     dots.globalAlpha=1;
-    twinkles.push({x,y,r,col,beam,phase:rand()*TAU})
+    twinkles.push({x,y,r,col,beam,phase:rand()*TAU,speed:.7+rand()*.8})
   }
   atlas.forEach((c,i)=>{
     const [cx,cy]=positions[i],s=sizes[i]/c.w;
@@ -1212,6 +1362,18 @@ function paintDust(){
   const g=fit(dust,1000,1000,Math.min(1.75,Math.max(1,S*D/1000))),rand=randomStream(1208);
   const gold=grainColors;
   letterStars=[];
+  /* Grains vivants semés le long du fil : ils scintillent en
+     décalé autour du cœur, pour que le tracé baigne dans le même
+     ciel que le fond au lieu d'être posé dessus. */
+  heartLive=[];
+  const hr=randomStream(7331);
+  for(let i=0;i<120;i++){
+    const p=alongHeart(hr());
+    const spread=(hr()+hr()-1)*17;
+    heartLive.push({x:(p.x+spread)/1000,y:(p.y+(hr()+hr()-1)*17)/1000,
+      r:2.4+hr()**2*4.2,col:hr()<.72?3:hr()<.6?1:2,
+      phase:hr()*TAU,speed:.55+hr()*.95})
+  }
   g.globalCompositeOperation="lighter";
   // Élargir le fil par endroits et le laisser se dissoudre entre deux étoiles.
   const haze=randomStream(421);
@@ -1259,7 +1421,7 @@ function resize(){
   root.setProperty("--title-top",H*(compact?.006:.028)+"px");
   root.setProperty("--label-size",clamp(S*.0235,Math.min(15.5,S*.04),21)*1.34*1000/S+"px");
   root.setProperty("--wire",clamp(955/S,1.12,2.34)+"px");
-  fit(canvas,W+24,H+24,Math.min(D,1.65));ctx.translate(12,12);
+  fit(canvas,W+24,H+24,D);ctx.translate(12,12);
   // Dégager les libellés du tracé, sans toucher aux coordonnées des données.
   const narrow=clamp((510-S)/180);
   const shift=[0,-8,36+narrow*6,19,8,-3,0,2,-9,-27-15*narrow,-36-5*narrow,10,0,0];
@@ -1336,8 +1498,23 @@ function render(t){
   if(opening)focusEyes(t);
   const k=1-Math.exp(-dt/430);
   parX+=(targetX-parX)*k;parY+=(targetY-parY)*k;
+  /* Micro-dérive très lente du champ entier, de l'ordre de la
+     minute : l'image de fond n'est plus jamais fixe. */
+  const driftX=Math.sin(t*.000055)*3.6,driftY=Math.cos(t*.000043)*2.6;
   // Tous les astres se déplacent du même angle, y compris les zones de clic.
-  if(!reduced)$("firmament").style.transform="translate3d("+(-parX*5)+"px,"+(-parY*5)+"px,0)";
+  if(!reduced){
+    /* Translations quantifiées au pixel physique : un déplacement
+       fractionnaire rééchantillonnerait le champ d'étoiles et le
+       rendrait flou. Le fond, plan le plus lointain, bouge moins que
+       les éléments ; le débord de 12 px couvre les bords. */
+    const q=v=>Math.round(v*D)/D;
+    $("firmament").style.transform="translate3d("+q(-parX*5)+"px,"+q(-parY*5)+"px,0)";
+    space.style.transform="translate3d("+q(parX*2.6)+"px,"+q(parY*2.6)+"px,0)";
+  }
+  /* Fluidité d'abord : si les images prennent du retard, le semis
+     fin s'éclaircit progressivement au lieu de saccader. */
+  if(dt>30)fineQuality=Math.max(.45,fineQuality-.03);
+  else if(dt<20)fineQuality=Math.min(1,fineQuality+.01);
   if(flight&&lastT&&dt>32&&t-flight.t>80){
     // Réduire la densité graduellement si le rendu prend du retard.
     flight.quality=Math.max(.56,flight.quality-.027)
@@ -1345,20 +1522,56 @@ function render(t){
   const level=flight?fly(t):0;
   if(level<.96){
     ctx.globalCompositeOperation='lighter';
+    /* Semis fin : scintillement asynchrone et doux. Chaque étoile monte
+       progressivement en éclat puis redescend, en continu ; son petit
+       halo teinté grandit et s'atténue avec elle, le cœur ne varie
+       presque pas. Aucun point dur, aucune croix. Parallaxe et dérive
+       selon la profondeur. */
+    {
+      const step=1/fineQuality;
+      for(let i=0;i<fine.length;i+=step){
+        const s=fine[Math.floor(i)],depth=s.depth;
+        const glow=reduced?.62:softGlow(s.phase+t*.001*s.speed);
+        ctx.globalAlpha=clamp((1-level)*s.base*(.10+1.18*glow));
+        const ox=reduced?0:-parX*(1+depth*4.2)+driftX*(.25+depth*.75);
+        const oy=reduced?0:-parY*(1+depth*4.2)+driftY*(.25+depth*.75);
+        const halo=(1.7+s.r*2.5)*(.80+.45*glow),x=s.x+ox,y=s.y+oy;
+        ctx.drawImage(softHalos[s.col],x-halo,y-halo,2*halo,2*halo);
+      }
+    }
     for(const s of live){
-      const a=s.phase+t*.0015*s.speed;
-      ctx.globalAlpha=(1-level)*(reduced?.75:.62+.34*Math.sin(a)*Math.cos(a*.43));
-      starLight(ctx,s.x,s.y,s.r*1.39,s.col,s.r>10.5?1:0)
+      const depth=s.depth??.5;
+      /* Lointaines pâles et calmes, proches plus lumineuses ; l'éclat
+         monte et descend en douceur, le halo respire avec lui, sans
+         aigrettes nettes. */
+      const glow=reduced?.62:softGlow(s.phase+t*.001*s.speed);
+      ctx.globalAlpha=clamp((1-level)*(.06+.85*Math.pow(depth,1.2))*(.16+1.02*glow));
+      const ox=reduced?0:-parX*(2+depth*4)+driftX*(.4+depth*.6);
+      const oy=reduced?0:-parY*(2+depth*4)+driftY*(.4+depth*.6);
+      starLight(ctx,s.x+ox,s.y+oy,s.r*(.90+.24*glow),s.col,0)
     }
     if(!inMonth&&!flight&&!opening&&!reduced){
       for(const s of twinkles){
-        ctx.globalAlpha=.144+.13*Math.sin(s.phase+t*.00158);
-        starLight(ctx,s.x,s.y,s.r*1.19,s.col,s.beam)
+        /* Nœuds des constellations et du Cookie : même douceur, un halo
+           sans aigrettes qui gonfle lentement avec l'éclat. */
+        const glow=softGlow(s.phase+t*.0011*(s.speed||1));
+        ctx.globalAlpha=.04+.34*glow;
+        starLight(ctx,s.x,s.y,s.r*(.96+.18*glow),s.col,0)
+      }
+      if(dust.classList.contains("show")){
+        for(const s of heartLive){
+          /* Poussière vivante le long du fil du cœur : éclat et halo
+             montent et descendent ensemble, sans point dur. */
+          const glow=softGlow(s.phase+t*.001*s.speed);
+          ctx.globalAlpha=.06+.80*glow;
+          starLight(ctx,W/2+S*(s.x-.5),topY+S*s.y,s.r*(.88+.28*glow),s.col,0)
+        }
       }
       if(dust.classList.contains("show")){
         for(const s of letterStars){
-          ctx.globalAlpha=(.5+.5*Math.sin(s.phase+t*.0025))**4*.88;
-          starLight(ctx,W/2+S*(s.x-.5),topY+S*s.y,s.r*S*.0025,3,2)
+          const glow=softGlow(s.phase+t*.0016);
+          ctx.globalAlpha=.08+.62*glow;
+          starLight(ctx,W/2+S*(s.x-.5),topY+S*s.y,s.r*S*.0025*(.92+.16*glow),3,0)
         }
       }
       shootingStars(t)
@@ -1381,7 +1594,7 @@ function prepareFocus(){
   }));
   for(const s of seeds)starLight(g,s.x,s.y,s.r,s.col,s.beam);
   focusPlanes.forEach((c,i)=>{
-    const ratio=[.2,.38,.76][i],r=[21,7.5,2.1][i];
+    const ratio=[.3,.5,.82][i],r=[7,2.6,.9][i];
     const b=fit(c,W,H,ratio);
     b.fillStyle='#080e27';b.fillRect(0,0,W,H);
     b.filter='blur('+r*ratio+'px)';b.drawImage(ref,-r*.25,-r*.25,W+r*.5,H+r*.5);b.filter='none';
@@ -2862,10 +3075,13 @@ function buildConstellation(){
       transform:"translate("+m.x+" "+m.y+")",role:"button",tabindex:0,"aria-label":"Ouvrir "+(future?m.phrase:m.name)});
     const glow=svgEl("g",{class:"glow"});
     const [col,,beam]=heartLight[i];
-    const halo=svgEl("image",{class:"halo-outer",href:starSource(col,0),
+    /* Halo bleuté pour les mois, doré pour le futur ; le cœur garde
+       sa couleur de saison et pulse déphasé d'une étoile à l'autre. */
+    const halo=svgEl("image",{class:"halo-outer",href:starSource(future?3:1,0),
       style:"animation-delay:"+(-i*.69)+"s;animation-duration:"+(2.7+(i%6)*.43)+"s"});
     const rays=svgEl("g",{class:"spike"});
-    const main=svgEl("image",{href:starSource(col,beam)});
+    const main=svgEl("image",{class:"core",href:starSource(col,beam),
+      style:"--tw-delay:"+(-i*.69)+"s;--tw-dur:"+(2.7+(i%6)*.43)+"s"});
     monthImages.push([halo,main]);rays.appendChild(main);
     glow.append(halo,rays);
     g.append(glow,svgEl("circle",{class:"focus-halo",r:61,fill:"url(#ring)"}),
@@ -3587,7 +3803,6 @@ function fillMonth(m){
       });
       fig.appendChild(stack);
       if (raw.captionTop) fig.appendChild(captionEl(raw.captionTop));
-
     } else if (raw.video){
       /* vidéo muette du mois, dans le même cadre que les photos,
          sans légende ; elle tourne en boucle quand elle est à
