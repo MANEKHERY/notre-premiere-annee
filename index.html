@@ -481,17 +481,20 @@
   .collage-stack.collage-7b > .print:nth-child(5) { left: 2%; top: 49.5%; width: 47%; transform: rotate(-1.5deg); z-index: 5; }
   .collage-stack.collage-7b > .print:nth-child(6) { left: 51%; top: 53.2%; width: 48.5%; transform: rotate(1.7deg); z-index: 6; }
   .collage-stack.collage-7b > .print:nth-child(7) { left: 21%; top: 75.7%; width: 58%; transform: rotate(-1.4deg); z-index: 7; }
-  /* decembre 2026 : sept portraits, six en 3/4 en trois rangees de
-     deux puis le selfie 9/16 centre dessous ; recouvrements courts,
+  /* decembre 2026 : neuf photos, six portraits 3/4 en trois rangees
+     de deux, puis le selfie 9/16 a cote d'un portrait 3/4, et la
+     photo de groupe paysage centree dessous ; recouvrements courts,
      seulement le bas des cadres, les visages restent entiers */
-  .collage-stack.collage-7c { aspect-ratio: 100 / 278; }
-  .collage-stack.collage-7c > .print:nth-child(1) { left: .5%; top: 0; width: 49%; transform: rotate(-2.1deg); z-index: 2; }
-  .collage-stack.collage-7c > .print:nth-child(2) { left: 50.5%; top: 1.1%; width: 49%; transform: rotate(1.6deg); z-index: 1; }
-  .collage-stack.collage-7c > .print:nth-child(3) { left: 1%; top: 21.6%; width: 48.5%; transform: rotate(1.5deg); z-index: 3; }
-  .collage-stack.collage-7c > .print:nth-child(4) { left: 51%; top: 22.7%; width: 48.5%; transform: rotate(-1.6deg); z-index: 4; }
-  .collage-stack.collage-7c > .print:nth-child(5) { left: 1.5%; top: 43.2%; width: 48%; transform: rotate(-1.5deg); z-index: 5; }
-  .collage-stack.collage-7c > .print:nth-child(6) { left: 50.5%; top: 44.2%; width: 49%; transform: rotate(1.7deg); z-index: 6; }
-  .collage-stack.collage-7c > .print:nth-child(7) { left: 24%; top: 65.5%; width: 52%; transform: rotate(-1.4deg); z-index: 7; }
+  .collage-stack.collage-9c { aspect-ratio: 100 / 326; }
+  .collage-stack.collage-9c > .print:nth-child(1) { left: .5%; top: 0; width: 49%; transform: rotate(-2.1deg); z-index: 2; }
+  .collage-stack.collage-9c > .print:nth-child(2) { left: 50.5%; top: .95%; width: 49%; transform: rotate(1.6deg); z-index: 1; }
+  .collage-stack.collage-9c > .print:nth-child(3) { left: 1%; top: 18.4%; width: 48.5%; transform: rotate(1.5deg); z-index: 3; }
+  .collage-stack.collage-9c > .print:nth-child(4) { left: 51%; top: 19.36%; width: 48.5%; transform: rotate(-1.6deg); z-index: 4; }
+  .collage-stack.collage-9c > .print:nth-child(5) { left: 1.5%; top: 36.84%; width: 48%; transform: rotate(-1.5deg); z-index: 5; }
+  .collage-stack.collage-9c > .print:nth-child(6) { left: 50.5%; top: 37.7%; width: 49%; transform: rotate(1.7deg); z-index: 6; }
+  .collage-stack.collage-9c > .print:nth-child(7) { left: 2%; top: 55.83%; width: 43%; transform: rotate(-1.4deg); z-index: 7; }
+  .collage-stack.collage-9c > .print:nth-child(8) { left: 50.5%; top: 57.67%; width: 48%; transform: rotate(1.5deg); z-index: 8; }
+  .collage-stack.collage-9c > .print:nth-child(9) { left: 13%; top: 80.37%; width: 74%; transform: rotate(-1.3deg); z-index: 9; }
   .collage-stack.collage-10 { aspect-ratio: 100 / 248; }
   .collage-stack.collage-10 > .print:nth-child(1) { left: 1%; top: 0; width: 43%; transform: rotate(-2.1deg); z-index: 2; }
   .collage-stack.collage-10 > .print:nth-child(2) { left: 55%; top: 1.6%; width: 43%; transform: rotate(1.6deg); z-index: 1; }
@@ -1729,7 +1732,7 @@ function fly(t){
      {video,poster,w,h}           video muette en boucle, meme cadre
                                   que les photos, sans legende
    Decembre 2026 : son histoire, sa video muette, puis ses
-   sept photos en collage sans legende, Last Christmas. */
+   neuf photos en collage sans legende, Last Christmas. */
 var MONTHS = [
   {
     "name": "décembre 2025",
@@ -2182,7 +2185,7 @@ var MONTHS = [
     },
     "items": [
       {
-        "text": "le 07 juin, j'ai passé toute la journée avec toi et ta famille pour ton anniversaire, et je me souviens que ta maman avait dit que je faisais partie de ta famille. C'était tellement touchant et ça m'avait vraiment touché. Et après il y a eu ta fête, tu étais tellement jolie dans ta robe scintillante, une vraie reine.",
+        "text": "le 07 juin, j'ai passé toute la journée avec toi et ta famille pour ton anniversaire, et je me souviens que ta maman avait dit que je faisais partie de ta famille. C'était tellement mignon et ça m'avait vraiment touché. Et après il y a eu ta fête, tu étais tellement jolie dans ta robe scintillante, une vraie reine.",
         "story": true
       },
       {
@@ -2982,9 +2985,21 @@ var MONTHS = [
             "w": 1080,
             "h": 1920,
             "alt": "Selfie d'elle tirant la langue, lui la tête posée sur son épaule les yeux fermés, un mur de photos derrière eux"
+          },
+          {
+            "src": "assets/decembre-2026-8.jpg",
+            "w": 1536,
+            "h": 2048,
+            "alt": "Elle souriante, assise par terre près d'un sapin de Noël, un écran derrière elle affichant « Love Is A Losing Game » d'Amy Winehouse"
+          },
+          {
+            "src": "assets/decembre-2026-9.jpg",
+            "w": 1600,
+            "h": 1200,
+            "alt": "Photo de groupe en équipement de laser game, pistolets à la main, devant un mur peint et une porte marquée « SORTIE »"
           }
         ],
-        "variant": "7c"
+        "variant": "9c"
       }
     ]
   }
